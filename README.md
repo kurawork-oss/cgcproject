@@ -28,6 +28,22 @@
   → 世界探索 → 大会 → ランキング → さらにレアなInfo Key収集
 ```
 
+## プロトタイプ（仮組）を遊ぶ
+
+コアループを一通り遊べる仮組アプリが [`app/`](app/) にあります。ビルド不要・依存ゼロのVanilla JS。
+
+```bash
+# 最速：ブラウザで直接開く
+open app/index.html            # もしくは app/dist/cgc.html（1枚版）
+
+# 推奨：ローカルサーバ
+cd app && python3 -m http.server 8000   # → http://localhost:8000/
+```
+
+- **探索 → 戦闘 → Info Key収集 → 研究所でAI生成（誕生の演出）→ 育成・進化 → 大会・ランキング → 図鑑** が実際に動きます。
+- AI生成は既定で **オフライン生成（Mock・無料・キー不要）**。設定画面で **Gemini APIキー** を入れると本番AI生成に切り替わり、失敗時は自動でMockにフォールバックします。
+- 詳細・アーキテクチャは [`app/README.md`](app/README.md) を参照。
+
 ## ドキュメント
 
 ゲームデザイン仕様は [`docs/game-design/`](docs/game-design/) にまとめています。

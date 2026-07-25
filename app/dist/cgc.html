@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Creature Growth Control（CGC）— プロトタイプ</title>
+<meta name="description" content="AIによって世界に一体だけのクリーチャーを誕生させるオンラインRPG（プロトタイプ）" />
+<style>
+/* Creature Growth Control — プロトタイプ UI テーマ */
+:root {
+  --bg: #0a0e17;
+  --bg2: #111726;
+  --panel: #151d2e;
+  --panel2: #1b2438;
+  --line: #263048;
+  --text: #e7ecf6;
+  --muted: #8b97ad;
+  --cyan: #35e0e6;
+  --blue: #4aa8ff;
+  --mag: #ff5cc8;
+  --gold: #ffc233;
+  --green: #4bd86b;
+  --red: #ff5d5d;
+  --radius: 14px;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #16233d 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, #1a1330 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+.app { max-width: 1040px; margin: 0 auto; padding: 0 16px 64px; }
+h1, h2, h3, h4 { margin: 0 0 .4em; line-height: 1.25; }
+p { margin: 0 0 .7em; }
+a { color: var(--cyan); }
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+.center { justify-content: center; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+
+/* ---------- buttons ---------- */
+.btn {
+  font: inherit; font-weight: 700; cursor: pointer;
+  background: linear-gradient(180deg, #223052, #1a2440);
+  color: var(--text); border: 1px solid var(--line);
+  padding: 9px 16px; border-radius: 10px; transition: .15s;
+}
+.btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn.primary { background: linear-gradient(180deg, #1e9be0, #1667c9); border-color: #45b6ff; color: #fff; }
+.btn.primary:hover { box-shadow: 0 6px 22px -8px var(--blue); }
+.btn.accent { background: linear-gradient(180deg, #b13ed6, #7d29c9); border-color: var(--mag); }
+.btn.ghost { background: transparent; }
+.btn.danger { background: linear-gradient(180deg, #d63e3e, #9c2929); border-color: #ff6b6b; color: #fff; }
+.btn.big { padding: 13px 24px; font-size: 1.05rem; }
+.btn.small { padding: 5px 11px; font-size: .82rem; }
+
+/* ---------- topbar ---------- */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  padding: 14px 4px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(180deg, var(--bg) 70%, transparent);
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; cursor: pointer; }
+.logo { font-family: var(--mono); font-weight: 800; font-size: 1.5rem; letter-spacing: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--mag)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-sub { color: var(--muted); font-size: .78rem; letter-spacing: 1px; }
+.res { display: flex; gap: 10px; flex-wrap: wrap; }
+.res-item { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 11px; text-align: center; min-width: 62px; }
+.res-item b { display: block; font-family: var(--mono); font-size: .92rem; }
+.res-item small { color: var(--muted); font-size: .68rem; }
+
+/* ---------- screen ---------- */
+.screen-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.screen-head h1 { margin: 0; font-size: 1.5rem; }
+.hint { margin-top: 14px; padding: 10px 14px; background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; display: flex; gap: 10px; align-items: center; }
+
+/* ---------- title ---------- */
+.title-screen { text-align: center; padding: 8vh 12px; }
+.title-logo h1 { font-family: var(--mono); font-size: clamp(1.6rem, 6vw, 3.2rem); letter-spacing: 3px;
+  background: linear-gradient(90deg, var(--cyan), var(--blue), var(--mag)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tagline { color: var(--gold); font-size: 1.15rem; letter-spacing: 1px; margin-bottom: 6px; }
+.title-desc { color: var(--muted); max-width: 560px; margin: 0 auto 8px; }
+.title-actions { display: flex; flex-direction: column; gap: 12px; align-items: center; margin: 34px 0 20px; }
+.title-actions .btn { min-width: 280px; }
+.title-foot { color: var(--muted); font-size: .8rem; max-width: 560px; margin: 0 auto; }
+
+/* ---------- intro ---------- */
+.intro { max-width: 680px; font-size: 1.05rem; }
+.intro-strong { color: var(--cyan); font-weight: 600; }
+.mission { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin: 18px 0; }
+.mission ul { margin: 0; padding-left: 18px; }
+
+/* ---------- hub ---------- */
+.hub-hero { display: flex; gap: 22px; background:
+    linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 22px; flex-wrap: wrap; }
+.hub-hero.empty { align-items: center; flex-direction: column; text-align: center; }
+.hero-info { flex: 1; min-width: 240px; }
+.hero-name { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hero-name h2 { margin: 0; }
+.hero-type { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.hero-type.small { font-size: .8rem; }
+.type-txt { color: var(--muted); font-size: .9rem; }
+.hero-lv { color: var(--gold); font-family: var(--mono); }
+.hero-dex { color: var(--muted); font-style: italic; }
+
+.hub-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.nav-card { display: flex; gap: 14px; align-items: center; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: .15s; }
+.nav-card:hover { border-color: var(--cyan); transform: translateY(-2px); background: var(--panel2); }
+.nav-card.accent { border-color: #55307a; background: linear-gradient(180deg, #241436, var(--panel)); }
+.nav-card.accent:hover { border-color: var(--mag); }
+.nav-icon { font-size: 1.9rem; }
+.nav-card h3 { margin: 0; }
+.nav-card p { margin: 0; color: var(--muted); font-size: .82rem; }
+
+/* ---------- stats ---------- */
+.stats { margin-top: 10px; display: grid; gap: 6px; max-width: 360px; }
+.stat-row { display: grid; grid-template-columns: 40px 1fr 42px; gap: 8px; align-items: center; font-family: var(--mono); font-size: .82rem; }
+.stat-label { color: var(--muted); }
+.stat-bar { background: var(--bg); border-radius: 6px; height: 9px; overflow: hidden; border: 1px solid var(--line); }
+.stat-bar i { display: block; height: 100%; border-radius: 6px; }
+.stat-val { text-align: right; }
+
+/* ---------- badges ---------- */
+.elem-badge { display: inline-flex; align-items: center; font-size: .74rem; font-weight: 700;
+  padding: 2px 9px; border-radius: 20px; color: #06121a;
+  background: var(--c); box-shadow: 0 0 10px -3px var(--c); }
+.rarity { font-size: .68rem; font-weight: 800; letter-spacing: 1px; padding: 2px 8px; border-radius: 6px;
+  color: var(--rc); border: 1px solid var(--rc); background: color-mix(in srgb, var(--rc) 14%, transparent); }
+
+/* ---------- sprite ---------- */
+.sprite-frame { display: inline-grid; place-items: center; background:
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--gc) 22%, transparent), transparent 70%), var(--bg2);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
+.sprite-frame.big { box-shadow: inset 0 0 30px -10px var(--gc); }
+.sprite-canvas { image-rendering: pixelated; }
+
+/* ---------- explore ---------- */
+.region-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+.region-card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--blue);
+  border-radius: var(--radius); padding: 16px; cursor: pointer; transition: .15s; }
+.region-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+.region-card.tier-2 { border-left-color: var(--mag); }
+.region-card.tier-3 { border-left-color: var(--gold); }
+.region-top { display: flex; justify-content: space-between; align-items: baseline; }
+.region-top .tier { color: var(--muted); font-size: .78rem; font-family: var(--mono); }
+.region-elems { display: flex; gap: 6px; margin-top: 8px; }
+
+.result-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.result-card.good { border-color: #2c6b45; background: linear-gradient(180deg, #12281d, var(--panel)); }
+.result-card.warn { border-color: #7a3b2c; background: linear-gradient(180deg, #2a1712, var(--panel)); }
+.result-card.lore { border-color: #4a3b7a; background: linear-gradient(180deg, #1c1730, var(--panel)); }
+.key-drops { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.keychip { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; padding: 4px 9px; border-radius: 8px;
+  border: 1px solid var(--rc); color: #eaf0ff; background: color-mix(in srgb, var(--rc) 14%, var(--panel)); }
+.keychip small { color: var(--rc); font-weight: 700; }
+.keychip .kc-count { color: var(--muted); font-family: var(--mono); }
+.keychip.removable { cursor: pointer; }
+.keychip.removable::after { content: "✕"; margin-left: 3px; color: var(--muted); }
+.keychip.disabled { opacity: .35; }
+.keychip:not(.disabled):not(.removable) { cursor: pointer; }
+
+/* ---------- battle ---------- */
+.battlefield { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center;
+  background: linear-gradient(180deg, #0d1524, #0a1120); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.combatant { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.combatant.enemy { align-items: flex-start; }
+.combatant.player { align-items: flex-end; }
+.vs { font-family: var(--mono); font-weight: 800; color: var(--mag); font-size: 1.2rem; }
+.cb-name { font-family: var(--mono); font-size: .9rem; display: flex; gap: 6px; align-items: center; }
+.hp-wrap { width: 160px; max-width: 42vw; }
+.hp-bar { height: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.hp-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #35d86b, #7be88f); transition: width .35s; }
+.hp-fill.warn { background: linear-gradient(90deg, #e0b021, #ffd257); }
+.hp-fill.crit { background: linear-gradient(90deg, #e04141, #ff7a7a); }
+.hp-txt { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.battle-log { height: 128px; overflow-y: auto; background: var(--bg2); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 10px 14px; margin: 14px 0; font-size: .9rem; }
+.log-line { padding: 2px 0; border-bottom: 1px dotted #1e2740; }
+.log-line.end { color: var(--gold); font-weight: 700; }
+.battle-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.skill-btn { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--text); font: inherit; transition: .15s; }
+.skill-btn:hover { border-color: var(--cyan); background: var(--panel2); }
+.skill-btn b { display: block; }
+.skill-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.skill-meta i { color: var(--muted); font-style: normal; font-size: .76rem; font-family: var(--mono); }
+.battle-end { margin-top: 8px; grid-column: 1 / -1; }
+.evolve-note { color: var(--mag); font-weight: 700; }
+
+.fx-hit { animation: shake .34s; }
+.fx-heal { animation: glowg .38s; }
+.fx-buff { animation: glowb .38s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+@keyframes glowg { 0%,100%{box-shadow:none} 50%{box-shadow:0 0 24px -4px var(--green)} }
+@keyframes glowb { 0%,100%{box-shadow:none} 50%{box-shadow:0 0 24px -4px var(--blue)} }
+
+/* ---------- lab ---------- */
+.lab-first { background: linear-gradient(180deg, #241436, var(--panel)); border: 1px solid var(--mag);
+  border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; color: #f3e6ff; }
+.lab-cols { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+.lab h3 { margin-top: 14px; font-size: 1rem; color: var(--cyan); }
+.sel-slots { min-height: 44px; background: var(--bg2); border: 1px dashed var(--line); border-radius: 10px; padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.spec-preview { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; }
+.spec-title { display: flex; gap: 10px; align-items: center; font-weight: 700; margin-bottom: 6px; }
+.spec-line { font-size: .86rem; margin-bottom: 3px; }
+.spec-tag { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; margin: 0 4px 4px 0; font-size: .8rem; }
+.hint-input, .sel { width: 100%; font: inherit; background: var(--bg2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
+.hint-input:focus, .sel:focus { outline: none; border-color: var(--cyan); }
+.gen-row { display: flex; gap: 12px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.gen-btn { background: linear-gradient(180deg, #b13ed6, #7d29c9); border-color: var(--mag); }
+.gen-btn:hover:not(:disabled) { box-shadow: 0 6px 26px -8px var(--mag); }
+.src-note { color: var(--muted); font-size: .8rem; margin-top: 8px; }
+.key-inventory { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; max-height: 520px; overflow-y: auto; }
+.inv-cat { margin-bottom: 12px; }
+.inv-cat h4 { margin: 0 0 6px; color: var(--muted); font-size: .82rem; letter-spacing: 1px; }
+.inv-keys { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- reveal ---------- */
+.reveal { min-height: 60vh; }
+.reveal-wrap { display: grid; place-items: center; padding: 4vh 0; }
+.reveal-stage { position: relative; text-align: center; display: grid; place-items: center; gap: 10px; }
+.reveal-fx { position: absolute; inset: -40px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(53,224,230,.25), transparent 60%); filter: blur(6px); animation: pulse 1.4s infinite; }
+.reveal-fx.evolve { background: radial-gradient(circle, rgba(255,92,200,.3), transparent 60%); }
+@keyframes pulse { 0%,100%{transform:scale(.9);opacity:.6} 50%{transform:scale(1.1);opacity:1} }
+.reveal-canvas { image-rendering: pixelated; border-radius: var(--radius);
+  background: var(--bg2); border: 1px solid var(--line); position: relative; z-index: 1; }
+.reveal-canvas.hidden, .reveal-body.hidden { display: none; }
+.reveal-status { color: var(--cyan); font-family: var(--mono); letter-spacing: 1px; position: relative; z-index: 1; }
+.reveal-stage.born .reveal-canvas { animation: born 1s ease-out; box-shadow: 0 0 60px -14px var(--cyan); }
+@keyframes born { 0%{transform:scale(.3);opacity:0;filter:brightness(3)} 60%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
+.reveal-name { font-size: clamp(1.6rem, 5vw, 2.6rem); margin: 6px 0 0;
+  background: linear-gradient(90deg, var(--cyan), var(--mag)); -webkit-background-clip: text; background-clip: text; color: transparent; min-height: 1.2em; }
+.reveal-body { max-width: 520px; }
+.reveal-tags { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.reveal-cry { color: var(--gold); font-style: italic; }
+.reveal-desc { color: var(--text); }
+.reveal-dex { color: var(--muted); font-style: italic; }
+.reveal-skills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+.skill-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 20px; padding: 4px 12px; font-size: .84rem; }
+.skill-pill i { color: var(--muted); font-style: normal; font-size: .74rem; }
+
+/* ---------- raise ---------- */
+.raise-main { display: flex; gap: 20px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px; margin-bottom: 16px; flex-wrap: wrap; }
+.raise-info { flex: 1; min-width: 240px; }
+.xp-bar { position: relative; height: 18px; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 9px; overflow: hidden; margin: 8px 0; }
+.xp-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+.xp-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: .72rem; font-family: var(--mono); }
+.raise-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.action-tile { display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px; cursor: pointer; color: var(--text); font: inherit; transition: .15s; }
+.action-tile:hover { border-color: var(--cyan); transform: translateY(-2px); }
+.action-tile b { font-size: 1.05rem; }
+.action-tile small { color: var(--muted); }
+.action-tile.evolve { border-color: var(--mag); background: linear-gradient(180deg, #241436, var(--panel)); }
+.action-tile.disabled { opacity: .45; cursor: default; transform: none; }
+
+/* ---------- dex ---------- */
+.dex-tag { color: var(--muted); font-style: italic; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin: 14px 0; }
+.dex-card { position: relative; display: flex; gap: 12px; align-items: center; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; cursor: pointer; transition: .15s; }
+.dex-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+.dex-card.active { border-color: var(--gold); }
+.dex-meta b { display: block; }
+.active-flag { position: absolute; top: 8px; right: 8px; background: var(--gold); color: #16110a;
+  font-size: .68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+
+/* ---------- creature detail ---------- */
+.cd-main { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.cd-info { flex: 1; min-width: 240px; }
+.cd-desc { font-size: 1.02rem; }
+.cd-dex { border-left: 3px solid var(--cyan); margin: 10px 0; padding: 6px 14px; color: var(--muted); font-style: italic; background: var(--panel); border-radius: 0 8px 8px 0; }
+
+/* ---------- tournament ---------- */
+.tour-cols { display: grid; grid-template-columns: 1.2fr .8fr; gap: 20px; }
+.opp-list { display: grid; gap: 12px; }
+.opp-card { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 12px; }
+.opp-card > div { flex: 1; }
+.leaderboard { list-style: none; counter-reset: rank; margin: 0; padding: 0; }
+.leaderboard li { counter-increment: rank; display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: var(--panel); }
+.leaderboard li::before { content: counter(rank); font-family: var(--mono); color: var(--muted); margin-right: 10px; min-width: 20px; }
+.leaderboard li.me { border-color: var(--gold); background: linear-gradient(180deg, #241d0e, var(--panel)); }
+.leaderboard li b { font-family: var(--mono); color: var(--gold); }
+
+/* ---------- settings ---------- */
+.settings section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.field { display: block; margin-bottom: 10px; }
+.field > span { display: block; color: var(--muted); font-size: .84rem; margin-bottom: 2px; }
+
+/* ---------- toast ---------- */
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 20px); opacity: 0;
+  background: var(--panel2); border: 1px solid var(--cyan); color: var(--text); padding: 11px 20px;
+  border-radius: 12px; z-index: 100; transition: .3s; font-weight: 600; box-shadow: 0 10px 30px -10px #000; max-width: 90vw; text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.good { border-color: var(--green); }
+.toast.warn { border-color: var(--red); }
+.toast.born { border-color: var(--mag); box-shadow: 0 0 40px -6px var(--mag); font-size: 1.05rem; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 760px) {
+  .lab-cols, .tour-cols { grid-template-columns: 1fr; }
+  .battlefield { grid-template-columns: 1fr; }
+  .vs { display: none; }
+  .combatant.enemy, .combatant.player { align-items: center; }
+  .res-item { min-width: 52px; padding: 4px 8px; }
+  .brand-sub { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<script>
+/* ===== config.js ===== */
+// CGC.config — 起動時の既定値（AIプロバイダの初期選択など）
+// 本番運用では environment 変数やビルド時に差し替え可能。APIキーはここに書かず、設定画面から入力する。
+window.CGC = window.CGC || {};
+CGC.config = {
+  // 初期AIエンジン: "mock"(オフライン・無料) or "gemini"
+  defaultProvider: "mock",
+  defaultModel: "gemini-1.5-flash",
+  // 新規プロジェクト時に配布するスターターInfo Key
+  starterKeys: [
+    { category: "element", id: "Fire", rarity: "Common" },
+    { category: "element", id: "Water", rarity: "Common" },
+    { category: "form", id: "Beast", rarity: "Common" },
+    { category: "temper", id: "Brave", rarity: "Common" },
+    { category: "ability", id: "Regenerate", rarity: "Rare" },
+  ],
+};
+
+
+/* ===== js/util.js ===== */
+// CGC.util — 共通ユーティリティ（乱数・DOM・保存）
+window.CGC = window.CGC || {};
+CGC.util = (function () {
+  "use strict";
+
+  // 決定論的な乱数（mulberry32）。同じ seed からは同じ結果 → 「世界に一体」を再現可能に。
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // 文字列 → 32bit ハッシュ（seed 生成用）
+  function hash(str) {
+    let h = 2166136261 >>> 0;
+    str = String(str);
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function pick(rand, arr) { return arr[Math.floor(rand() * arr.length)]; }
+  function randint(rand, min, max) { return Math.floor(rand() * (max - min + 1)) + min; }
+  function chance(rand, p) { return rand() < p; }
+
+  function shuffle(rand, arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // 重み付き抽選 items:[{v, w}]
+  function weighted(rand, items) {
+    const total = items.reduce((s, it) => s + it.w, 0);
+    let r = rand() * total;
+    for (const it of items) { if ((r -= it.w) < 0) return it.v; }
+    return items[items.length - 1].v;
+  }
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+  // --- DOM helpers ---
+  function el(tag, attrs, children) {
+    const n = document.createElement(tag);
+    if (attrs) {
+      for (const k in attrs) {
+        if (k === "class") n.className = attrs[k];
+        else if (k === "html") n.innerHTML = attrs[k];
+        else if (k === "text") n.textContent = attrs[k];
+        else if (k.startsWith("on") && typeof attrs[k] === "function") {
+          n.addEventListener(k.slice(2).toLowerCase(), attrs[k]);
+        } else if (k === "dataset") {
+          for (const d in attrs[k]) n.dataset[d] = attrs[k][d];
+        } else if (attrs[k] != null && attrs[k] !== false) {
+          n.setAttribute(k, attrs[k]);
+        }
+      }
+    }
+    if (children != null) {
+      const list = Array.isArray(children) ? children : [children];
+      for (const c of list) {
+        if (c == null || c === false) continue;
+        n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+    }
+    return n;
+  }
+  const qs = (sel, root) => (root || document).querySelector(sel);
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+
+  // --- 保存（localStorage / online RPG のサーバー同期は将来対応） ---
+  const storage = {
+    save(key, obj) {
+      try { localStorage.setItem(key, JSON.stringify(obj)); return true; }
+      catch (e) { console.warn("save failed", e); return false; }
+    },
+    load(key, def) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }
+      catch (e) { return def; }
+    },
+    del(key) { try { localStorage.removeItem(key); } catch (e) {} },
+  };
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  return { rng, hash, pick, randint, chance, shuffle, weighted, clamp, cap, el, qs, clear, storage, sleep };
+})();
+
+
+/* ===== js/data.js ===== */
+// CGC.data — ゲーム定義データ（属性・Info Key・地域）
+window.CGC = window.CGC || {};
+CGC.data = (function () {
+  "use strict";
+
+  // 属性（Element）: 色は sprite / UI 共通で使用
+  const ELEMENTS = {
+    Fire:   { jp: "火",  color: "#ff5b4a" },
+    Water:  { jp: "水",  color: "#3ea1ff" },
+    Wind:   { jp: "風",  color: "#7ee6b0" },
+    Earth:  { jp: "地",  color: "#c8924e" },
+    Thunder:{ jp: "雷",  color: "#ffd23c" },
+    Ice:    { jp: "氷",  color: "#86e5ff" },
+    Light:  { jp: "光",  color: "#fff0a0" },
+    Dark:   { jp: "闇",  color: "#9a7bd1" },
+    Nature: { jp: "森",  color: "#5fbf6a" },
+    Metal:  { jp: "鋼",  color: "#b8c0cc" },
+    Toxic:  { jp: "毒",  color: "#c060d6" },
+    Psychic:{ jp: "霊",  color: "#ff8fc7" },
+  };
+  const ELEMENT_IDS = Object.keys(ELEMENTS);
+
+  // 相性: key が values に対して effective(強い=1.5)。逆方向は弱点(0.67)扱い。
+  const STRONG = {
+    Fire: ["Nature", "Ice", "Metal"],
+    Water: ["Fire", "Earth"],
+    Wind: ["Earth", "Toxic"],
+    Earth: ["Thunder", "Metal", "Toxic"],
+    Thunder: ["Water", "Wind"],
+    Ice: ["Nature", "Wind"],
+    Light: ["Dark", "Psychic"],
+    Dark: ["Light", "Psychic"],
+    Nature: ["Water", "Earth"],
+    Metal: ["Ice", "Psychic"],
+    Toxic: ["Nature", "Water"],
+    Psychic: ["Fire", "Toxic"],
+  };
+  function effectiveness(atkEl, defEl) {
+    if (!atkEl || !defEl) return 1;
+    if ((STRONG[atkEl] || []).includes(defEl)) return 1.5;
+    if ((STRONG[defEl] || []).includes(atkEl)) return 0.67;
+    return 1;
+  }
+
+  // Info Key: カテゴリごとの断片。生成の材料になる。
+  const RARITY = {
+    Common:    { jp: "コモン",     w: 60, budget: 0,  color: "#9aa4b2" },
+    Rare:      { jp: "レア",       w: 26, budget: 12, color: "#3ea1ff" },
+    Epic:      { jp: "エピック",   w: 11, budget: 26, color: "#c060d6" },
+    Legendary: { jp: "レジェンド", w: 3,  budget: 44, color: "#ffb020" },
+  };
+
+  // カテゴリ: element(属性) / form(形態) / temper(気質) / ability(能力) / origin(起源・レア)
+  const CATEGORIES = {
+    element: { jp: "属性", entries: ELEMENT_IDS.map((id) => ({ id, jp: ELEMENTS[id].jp })) },
+    form: {
+      jp: "形態",
+      entries: [
+        { id: "Beast", jp: "獣" }, { id: "Avian", jp: "鳥" }, { id: "Aquatic", jp: "水棲" },
+        { id: "Insectoid", jp: "蟲" }, { id: "Reptile", jp: "爬虫" }, { id: "Draconic", jp: "竜" },
+        { id: "Humanoid", jp: "人型" }, { id: "Machine", jp: "機械" }, { id: "Plant", jp: "植物" },
+        { id: "Amorphous", jp: "不定形" }, { id: "Spirit", jp: "霊体" }, { id: "Crystal", jp: "結晶" },
+      ],
+    },
+    temper: {
+      jp: "気質",
+      entries: [
+        { id: "Brave", jp: "勇猛" }, { id: "Calm", jp: "沈着" }, { id: "Cunning", jp: "狡猾" },
+        { id: "Loyal", jp: "忠実" }, { id: "Wild", jp: "野生" }, { id: "Curious", jp: "好奇" },
+        { id: "Stoic", jp: "無感情" }, { id: "Playful", jp: "陽気" }, { id: "Fierce", jp: "獰猛" },
+      ],
+    },
+    ability: {
+      jp: "能力",
+      entries: [
+        { id: "Regenerate", jp: "再生" }, { id: "Berserk", jp: "狂化" }, { id: "Barrier", jp: "障壁" },
+        { id: "Analyze", jp: "解析" }, { id: "Camouflage", jp: "擬態" }, { id: "Overdrive", jp: "過負荷" },
+        { id: "Swarm", jp: "群体" }, { id: "Phase", jp: "位相" }, { id: "Venom", jp: "猛毒" },
+        { id: "Charge", jp: "蓄電" },
+      ],
+    },
+    origin: {
+      jp: "起源",
+      entries: [
+        { id: "RuinsData", jp: "遺跡データ" }, { id: "AbyssSignal", jp: "深淵信号" },
+        { id: "LostCode", jp: "失われた設計図" }, { id: "MeteorShard", jp: "隕石片" },
+        { id: "DreamEcho", jp: "夢の残響" },
+      ],
+    },
+  };
+  const CATEGORY_IDS = Object.keys(CATEGORIES);
+
+  function labelOf(category, id) {
+    const c = CATEGORIES[category];
+    if (!c) return id;
+    const e = c.entries.find((x) => x.id === id);
+    return e ? e.jp : id;
+  }
+
+  // 探索地域
+  const REGIONS = [
+    { id: "ruins",  name: "旧市街の廃墟",   desc: "崩壊した文明の跡。低レベルのクリーチャーとコモンな断片。", tier: 1, elements: ["Earth", "Dark", "Metal"] },
+    { id: "forest", name: "再生した大森林", desc: "自然が飲み込んだ研究都市。森・水・虫の断片。",             tier: 1, elements: ["Nature", "Water", "Wind"] },
+    { id: "reactor",name: "凍結原子炉",     desc: "氷と雷が渦巻く旧発電施設。危険だが希少な断片。",           tier: 2, elements: ["Ice", "Thunder", "Metal"] },
+    { id: "crater", name: "隕石クレーター", desc: "暴走の起点とされる地。強力な個体と起源の断片。",           tier: 3, elements: ["Fire", "Psychic", "Toxic"] },
+    { id: "spire",  name: "光の尖塔",       desc: "謎の組織が守る封鎖区画。レジェンド級の気配。",             tier: 3, elements: ["Light", "Dark", "Psychic"] },
+  ];
+
+  return {
+    ELEMENTS, ELEMENT_IDS, STRONG, effectiveness,
+    RARITY, CATEGORIES, CATEGORY_IDS, labelOf, REGIONS,
+  };
+})();
+
+
+/* ===== js/sprite.js ===== */
+// CGC.sprite — seed から左右対称のドット絵クリーチャーを手続き生成
+// AI画像生成は無料枠が限られるため、β版では seed 由来の procedural sprite で「見た目」を表現する。
+window.CGC = window.CGC || {};
+CGC.sprite = (function () {
+  "use strict";
+  const U = CGC.util, D = CGC.data;
+
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
+    r = U.clamp(r, 0, 255); g = U.clamp(g, 0, 255); b = U.clamp(b, 0, 255);
+    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  // クリーチャー1体分のドット行列を生成（グリッド gx×gy、左右対称）
+  function buildGrid(seed, opts) {
+    opts = opts || {};
+    const rand = U.rng(seed);
+    const gy = 12, gxHalf = 6, gx = gxHalf * 2;
+    const density = 0.42 + rand() * 0.18 + (opts.detail || 0) * 0.03;
+    const grid = Array.from({ length: gy }, () => new Array(gx).fill(0));
+
+    // 体の塊を作る：中心寄りほど埋まりやすい
+    for (let y = 0; y < gy; y++) {
+      for (let x = 0; x < gxHalf; x++) {
+        const cy = (y + 0.5) / gy - 0.5;
+        const cx = (x + 0.5) / gxHalf - 0.9;
+        const dist = Math.sqrt(cx * cx + cy * cy);
+        const p = density * (1.15 - dist);
+        const on = rand() < p ? 1 : 0;
+        grid[y][x] = on;
+        grid[y][gx - 1 - x] = on; // 左右対称
+      }
+    }
+    // 連結性を軽く補強（穴を埋める）
+    for (let y = 1; y < gy - 1; y++) {
+      for (let x = 1; x < gxHalf; x++) {
+        if (!grid[y][x] && grid[y - 1][x] && grid[y + 1][x]) {
+          grid[y][x] = 1; grid[y][gx - 1 - x] = 1;
+        }
+      }
+    }
+    return grid;
+  }
+
+  // グリッドを canvas に描画。色は属性から。目を1〜2個。進化(stage)で装飾。
+  function render(canvas, creature, opts) {
+    opts = opts || {};
+    const scale = opts.scale || Math.floor(canvas.width / 24) || 6;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const seed = creature.spriteSeed >>> 0;
+    const stage = creature.stage || 1;
+    const grid = buildGrid(seed, { detail: stage - 1 });
+    const gy = grid.length, gx = grid[0].length;
+
+    const el = D.ELEMENTS[creature.element] || D.ELEMENTS.Metal;
+    const base = el.color;
+    const rand = U.rng(seed ^ 0x9e3779b9);
+    const secondary = D.ELEMENTS[creature.element2] ? D.ELEMENTS[creature.element2].color : shade(base, -40);
+
+    // 描画オフセット（中央寄せ）
+    const w = gx * scale, h = gy * scale;
+    const ox = Math.floor((canvas.width - w) / 2);
+    const oy = Math.floor((canvas.height - h) / 2);
+
+    for (let y = 0; y < gy; y++) {
+      for (let x = 0; x < gx; x++) {
+        if (!grid[y][x]) continue;
+        // 縁は暗く、内側は明るく → 立体感
+        const edge = !grid[y - 1] || !grid[y - 1][x] || !grid[y + 1] || !grid[y + 1][x] ||
+          !grid[y][x - 1] || !grid[y][x + 1];
+        let col = edge ? shade(base, -55) : base;
+        if (rand() < 0.14) col = secondary; // まだら模様
+        ctx.fillStyle = col;
+        ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale);
+      }
+    }
+
+    // 目：上部の埋まったセルに配置
+    const eyeRow = 3 + Math.floor(rand() * 2);
+    const eyeCol = 2 + Math.floor(rand() * 2);
+    ctx.fillStyle = "#0b0e14";
+    const drawEye = (cx) => {
+      const px = ox + cx * scale, py = oy + eyeRow * scale;
+      ctx.fillStyle = "#f4f7ff";
+      ctx.fillRect(px, py, scale, scale);
+      ctx.fillStyle = creature.rarity === "Legendary" ? el.color : "#0b0e14";
+      ctx.fillRect(px + Math.floor(scale * 0.25), py + Math.floor(scale * 0.25),
+        Math.ceil(scale * 0.5), Math.ceil(scale * 0.5));
+    };
+    if (grid[eyeRow] && grid[eyeRow][eyeCol]) drawEye(eyeCol);
+    if (grid[eyeRow] && grid[eyeRow][gx - 1 - eyeCol]) drawEye(gx - 1 - eyeCol);
+
+    // 進化・レア装飾（角/棘）
+    if (stage >= 2 || creature.rarity === "Epic" || creature.rarity === "Legendary") {
+      ctx.fillStyle = shade(secondary, 30);
+      for (let x = 0; x < gx; x++) {
+        if (grid[1] && grid[1][x] && rand() < 0.4) {
+          ctx.fillRect(ox + x * scale, oy, scale, scale);
+        }
+      }
+    }
+    return canvas;
+  }
+
+  // 便利: 指定サイズの canvas を作って返す
+  function makeCanvas(creature, size) {
+    const c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    c.className = "sprite-canvas";
+    render(c, creature, { scale: Math.floor(size / 24) });
+    return c;
+  }
+
+  return { render, makeCanvas };
+})();
+
+
+/* ===== js/creature.js ===== */
+// CGC.creature — クリーチャーのモデル（ステータス・レベル・進化）
+window.CGC = window.CGC || {};
+CGC.creature = (function () {
+  "use strict";
+  const U = CGC.util, D = CGC.data;
+  let _idc = 0;
+  function uid() { return "cr_" + Date.now().toString(36) + "_" + (_idc++).toString(36); }
+
+  // 生成結果(spec/AI)から正規化したクリーチャーを作る
+  function create(data) {
+    const c = Object.assign({
+      id: uid(),
+      name: "Unknown",
+      element: "Metal",
+      element2: null,
+      form: "Amorphous",
+      type: "未分類",
+      personality: "沈着",
+      rarity: "Common",
+      description: "",
+      dexText: "",
+      cry: "…",
+      skills: [],
+      base: { hp: 40, atk: 20, def: 18, spd: 18 },
+      level: 1,
+      xp: 0,
+      stage: 1,
+      evolveLevel: 12,
+      evolveInto: null,
+      evolveNote: "",
+      spriteSeed: (Math.random() * 4294967296) >>> 0,
+      bornAt: Date.now(),
+      origin: "AI-GENERATED",
+    }, data);
+    c.hp = maxHp(c);
+    return c;
+  }
+
+  function maxHp(c) { return Math.round((c.base.hp + (c.level - 1) * 6) * (1 + (c.stage - 1) * 0.25)); }
+  function stat(c, key) { return Math.round((c.base[key] + (c.level - 1) * 2.2) * (1 + (c.stage - 1) * 0.25)); }
+  function power(c) { return maxHp(c) + stat(c, "atk") + stat(c, "def") + stat(c, "spd"); }
+
+  function xpToNext(level) { return Math.round(20 + level * level * 6); }
+
+  // XP付与 → レベルアップ。イベント配列を返す（UI演出用）。
+  function addXp(c, amount) {
+    const events = [];
+    c.xp += amount;
+    let guard = 0;
+    while (c.xp >= xpToNext(c.level) && guard++ < 100) {
+      c.xp -= xpToNext(c.level);
+      c.level += 1;
+      events.push({ type: "levelup", level: c.level });
+    }
+    c.hp = maxHp(c);
+    if (canEvolve(c)) events.push({ type: "canEvolve" });
+    return events;
+  }
+
+  function canEvolve(c) { return c.stage < 3 && c.level >= c.evolveLevel; }
+
+  // 進化：ステージ上昇＋名前に称号、evolveInto があれば名称変更
+  function evolve(c) {
+    if (!canEvolve(c)) return null;
+    c.stage += 1;
+    c.evolveLevel = c.evolveLevel + 12;
+    if (c.evolveInto) { c.name = c.evolveInto; c.evolveInto = null; }
+    else {
+      const titles = ["・改", "・零式", "・覚醒", "・II", "・真"];
+      c.name = c.name.replace(/(・改|・零式|・覚醒|・II|・真)$/, "") + U.pick(U.rng(c.spriteSeed + c.stage), titles);
+    }
+    // わずかに見た目を変える
+    c.spriteSeed = (c.spriteSeed ^ (0x1000 * c.stage)) >>> 0;
+    c.hp = maxHp(c);
+    return { newName: c.name, stage: c.stage };
+  }
+
+  return { create, maxHp, stat, power, xpToNext, addXp, canEvolve, evolve, uid };
+})();
+
+
+/* ===== js/ai/prompt.js ===== */
+// CGC.ai.prompt — Info Key と入力から「生成仕様(spec)」と Gemini 用プロンプトを組み立てる
+window.CGC = window.CGC || {}; CGC.ai = CGC.ai || {};
+CGC.ai.prompt = (function () {
+  "use strict";
+  const D = CGC.data;
+  const RARITY_ORDER = ["Common", "Rare", "Epic", "Legendary"];
+
+  // 選択された Info Key 群 → 生成仕様
+  function buildSpec(keys, hint) {
+    const by = { element: [], form: [], temper: [], ability: [], origin: [] };
+    let rarityIdx = 0, budget = 0;
+    keys.forEach((k) => {
+      if (by[k.category]) by[k.category].push(k.id);
+      rarityIdx = Math.max(rarityIdx, RARITY_ORDER.indexOf(k.rarity));
+      budget += (D.RARITY[k.rarity] || {}).budget || 0;
+    });
+    return {
+      elements: by.element,
+      forms: by.form,
+      tempers: by.temper,
+      abilities: by.ability,
+      origins: by.origin,
+      rarity: RARITY_ORDER[Math.max(0, rarityIdx)],
+      budget: Math.min(budget, 90),
+      hint: (hint || "").trim(),
+      keyCount: keys.length,
+    };
+  }
+
+  // Gemini へ渡す指示文（JSON厳守）。無料枠の gemini-1.5-flash を想定。
+  function buildGeminiPrompt(spec) {
+    const jp = (cat, ids) => ids.map((id) => D.labelOf(cat, id)).join("、") || "（指定なし）";
+    return [
+      "あなたはSF世界『Creature Growth Control』の人工生命体を設計する研究AIです。",
+      "以下の研究データ(Info Key)と設計者の要望から、世界に一体だけの新しいクリーチャーを設計してください。",
+      "",
+      "# 研究データ",
+      `- 属性(element): ${jp("element", spec.elements)}`,
+      `- 形態(form): ${jp("form", spec.forms)}`,
+      `- 気質(temper): ${jp("temper", spec.tempers)}`,
+      `- 能力(ability): ${jp("ability", spec.abilities)}`,
+      `- 起源(origin): ${jp("origin", spec.origins)}`,
+      `- レアリティ: ${spec.rarity}`,
+      `- 設計者の要望: ${spec.hint || "（自由に設計してよい）"}`,
+      "",
+      "# 出力ルール",
+      "- 必ず次のJSONのみを返す。前後に文章やコードフェンスを付けない。",
+      "- element / element2 は次のIDから選ぶ: " + D.ELEMENT_IDS.join(", "),
+      "- skills は2〜4個。power は 30〜95。kind は attack / special / buff のいずれか。",
+      "- base の合計(hp+atk+def+spd)は約 " + (150 + spec.budget) + " に収める。hpは30〜120。",
+      "- name は日本語のカタカナ主体で唯一無二な固有名。description/dexText は日本語。",
+      "",
+      "# JSONスキーマ",
+      JSON.stringify({
+        name: "string", type: "string(例: 火/竜 型)",
+        element: "string", element2: "string|null",
+        form: "string", personality: "string",
+        description: "string(2〜3文の設定)", dexText: "string(図鑑説明1文)",
+        cry: "string(鳴き声の擬音)",
+        base: { hp: 0, atk: 0, def: 0, spd: 0 },
+        skills: [{ name: "string", element: "string", power: 0, kind: "attack" }],
+        evolveInto: "string|null(進化後の名前)", evolveNote: "string(進化条件の説明)",
+      }, null, 0),
+    ].join("\n");
+  }
+
+  return { buildSpec, buildGeminiPrompt, RARITY_ORDER };
+})();
+
+
+/* ===== js/ai/mock.js ===== */
+// CGC.ai.MockProvider — オフラインの手続き型ジェネレータ（無料・キー不要）
+// AIサービスが無くても遊べるフォールバック兼デフォルト。seed により決定論的に「一体だけ」を生む。
+window.CGC = window.CGC || {}; CGC.ai = CGC.ai || {};
+CGC.ai.mock = (function () {
+  "use strict";
+  const U = CGC.util, D = CGC.data, P = CGC.ai.prompt;
+
+  const NAME_PRE = {
+    Fire: ["イグ", "ヴォル", "サラ", "エンバ"], Water: ["アク", "ネレ", "ティア", "マリ"],
+    Wind: ["ゼフ", "アエロ", "シル", "ヴェント"], Earth: ["ゲオ", "テラ", "ドル", "グラ"],
+    Thunder: ["ボルト", "ライ", "エレキ", "ザーク"], Ice: ["フリ", "グラシ", "クリオ", "セツ"],
+    Light: ["ルミ", "ソル", "オーラ", "リュクス"], Dark: ["ノクト", "ヴェイル", "ネビュラ", "アビス"],
+    Nature: ["フロラ", "ヴィリ", "モス", "ガイ"], Metal: ["フェロ", "クロム", "ギア", "アダ"],
+    Toxic: ["トキシ", "ヴェノ", "ミアズ", "ペスト"], Psychic: ["サイ", "エスパ", "ネオ", "ムネモ"],
+  };
+  const NAME_SUF = {
+    Beast: ["ガル", "ファング"], Avian: ["ウィング", "プルム"], Aquatic: ["フィン", "テイル"],
+    Insectoid: ["マンディ", "カラス"], Reptile: ["スケイル", "ドン"], Draconic: ["ドラ", "ラゴン"],
+    Humanoid: ["ノイド", "アルク"], Machine: ["ギア", "トロン"], Plant: ["ブルーム", "ルート"],
+    Amorphous: ["ウーズ", "モルフ"], Spirit: ["レイス", "ソウル"], Crystal: ["クリスト", "シャード"],
+  };
+
+  const SKILL_VERB = {
+    Fire: ["フレイム", "バーン", "インフェルノ"], Water: ["アクア", "トレント", "バブル"],
+    Wind: ["ゲイル", "テンペスト", "スラッシュ"], Earth: ["クエイク", "ストーン", "グラビティ"],
+    Thunder: ["スパーク", "ボルテージ", "サンダー"], Ice: ["フロスト", "ブリザード", "アイシクル"],
+    Light: ["レイ", "フラッシュ", "ジャッジ"], Dark: ["シェイド", "ナイトメア", "ドレイン"],
+    Nature: ["シード", "ブライア", "リーフ"], Metal: ["プレス", "ブレイド", "マグネ"],
+    Toxic: ["ポイズン", "コロード", "ミアズマ"], Psychic: ["マインド", "サイキック", "ヘックス"],
+  };
+  const ABILITY_SKILL = {
+    Regenerate: { name: "リジェネ", kind: "buff" }, Berserk: { name: "バーサク", kind: "buff" },
+    Barrier: { name: "バリア", kind: "buff" }, Analyze: { name: "アナライズ", kind: "special" },
+    Camouflage: { name: "カモフラ", kind: "buff" }, Overdrive: { name: "オーバードライブ", kind: "special" },
+    Swarm: { name: "スウォーム", kind: "attack" }, Phase: { name: "フェイズ", kind: "special" },
+    Venom: { name: "ヴェノムショット", kind: "attack" }, Charge: { name: "チャージ", kind: "buff" },
+  };
+  const CRY = { Fire: "ゴォォ！", Water: "シャァ…", Wind: "ヒュゥ！", Earth: "ドスン",
+    Thunder: "バヂッ！", Ice: "キィン…", Light: "リィン", Dark: "……ゾ", Nature: "サワサワ",
+    Metal: "ギギッ", Toxic: "シュゥゥ", Psychic: "…（頭に響く声）" };
+
+  function generate(spec, seedInput) {
+    const seed = U.hash((seedInput || "") + "|" + JSON.stringify(spec) + "|" + Math.floor(Date.now() / 1))
+      ^ U.hash(spec.hint || "");
+    const rand = U.rng(seed);
+
+    const element = spec.elements[0] || U.pick(rand, D.ELEMENT_IDS);
+    const element2 = spec.elements[1] || (U.chance(rand, 0.35) ? U.pick(rand, D.ELEMENT_IDS.filter((e) => e !== element)) : null);
+    const form = spec.forms[0] || U.pick(rand, D.CATEGORIES.form.entries).id;
+    const personalityId = spec.tempers[0] || U.pick(rand, D.CATEGORIES.temper.entries).id;
+    const personality = D.labelOf("temper", personalityId);
+    const rarity = spec.rarity || "Common";
+
+    // 名前：属性接頭 + 形態接尾 + 要望ヒントのカタカナ語（あれば）
+    let name = U.pick(rand, NAME_PRE[element] || ["ゼノ"]) + U.pick(rand, NAME_SUF[form] || ["モン"]);
+    if (spec.hint) {
+      // ヒントからカタカナの塊（固有名詞らしい断片）だけを借用し、途中切れを避ける
+      const kata = (spec.hint.match(/[ァ-ヴー]{2,6}/g) || []).sort((a, b) => b.length - a.length)[0];
+      if (kata && U.chance(rand, 0.7)) name = U.chance(rand, 0.5) ? kata + name : name + "・" + kata;
+    }
+
+    // ステータス配分
+    const total = 150 + (spec.budget || 0);
+    const wHp = 1 + rand(), wAtk = 1 + rand(), wDef = 1 + rand(), wSpd = 1 + rand();
+    const ws = wHp + wAtk + wDef + wSpd;
+    const base = {
+      hp: U.clamp(Math.round((total * wHp / ws) * 0.9), 30, 120),
+      atk: U.clamp(Math.round(total * wAtk / ws), 12, 90),
+      def: U.clamp(Math.round(total * wDef / ws), 10, 85),
+      spd: U.clamp(Math.round(total * wSpd / ws), 10, 90),
+    };
+
+    // スキル：属性技 + 能力技（あれば）+ もう1つ
+    const skills = [];
+    const mkAtk = (elm, bonus) => ({
+      name: U.pick(rand, SKILL_VERB[elm] || ["ストライク"]) + (U.chance(rand, 0.4) ? "・改" : ""),
+      element: elm, power: U.randint(rand, 45, 70) + (bonus || 0), kind: "attack",
+    });
+    skills.push(mkAtk(element, rarity === "Legendary" ? 15 : rarity === "Epic" ? 8 : 0));
+    (spec.abilities || []).slice(0, 2).forEach((ab) => {
+      const a = ABILITY_SKILL[ab];
+      if (a) skills.push({ name: a.name, element: element2 || element, power: a.kind === "attack" ? U.randint(rand, 50, 75) : 0, kind: a.kind });
+    });
+    if (skills.length < 2) skills.push(mkAtk(element2 || element));
+    if (element2 && skills.length < 4 && U.chance(rand, 0.7)) skills.push(mkAtk(element2));
+
+    const typeLabel = D.ELEMENTS[element].jp + (element2 ? "/" + D.ELEMENTS[element2].jp : "") + "・" + D.labelOf("form", form) + "型";
+    const originText = spec.origins.length ? `起源には「${D.labelOf("origin", spec.origins[0])}」の痕跡が刻まれている。` : "";
+    const description = `${D.labelOf("temper", personalityId)}な気質を持つ${typeLabel}の人工生命体。` +
+      `${D.ELEMENTS[element].jp}のエネルギーを核に設計された。${originText}`;
+    const dexText = `${personality}。${spec.hint ? "設計者の願い「" + spec.hint + "」から生まれた、" : ""}世界にただ一体の個体。`;
+
+    // 進化情報
+    const evolveInto = U.chance(rand, 0.55) ? name + "・零式" : null;
+    const evolveNote = "レベル12で覚醒進化する（研究を進めると条件が判明する）。";
+
+    return {
+      name, type: typeLabel, element, element2, form,
+      personality, rarity, description, dexText, cry: CRY[element] || "…",
+      base, skills,
+      evolveLevel: 12, evolveInto, evolveNote,
+      spriteSeed: (U.hash(name + element + form + seed) ^ seed) >>> 0,
+      origin: "MOCK",
+      _spec: spec,
+    };
+  }
+
+  // 探索・大会用の野生個体（Info Key不要の簡易生成）
+  function generateWild(opts) {
+    opts = opts || {};
+    const rand = opts.rand || U.rng((Math.random() * 1e9) | 0);
+    const elements = opts.elements && opts.elements.length ? opts.elements : D.ELEMENT_IDS;
+    const spec = {
+      elements: [U.pick(rand, elements)],
+      forms: [], tempers: [], abilities: [], origins: [],
+      rarity: U.weighted(rand, [
+        { v: "Common", w: 60 }, { v: "Rare", w: 28 }, { v: "Epic", w: 10 }, { v: "Legendary", w: 2 },
+      ]),
+      budget: (opts.tier || 1) * 12,
+      hint: "", keyCount: 0,
+    };
+    const data = generate(spec, "wild-" + (rand() * 1e9 | 0));
+    data.origin = "WILD";
+    return { data, level: opts.level || 1 };
+  }
+
+  return { generate, generateWild };
+})();
+
+
+/* ===== js/ai/gemini.js ===== */
+// CGC.ai.gemini — Gemini API 無料枠(generativelanguage) でクリーチャーを生成
+// キーが設定されている時のみ使用。失敗時は呼び出し側で Mock にフォールバックする。
+window.CGC = window.CGC || {}; CGC.ai = CGC.ai || {};
+CGC.ai.gemini = (function () {
+  "use strict";
+  const P = CGC.ai.prompt;
+
+  async function generate(spec, seedInput, config) {
+    const apiKey = config && config.apiKey;
+    if (!apiKey) throw new Error("no-api-key");
+    const model = (config && config.model) || "gemini-1.5-flash";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const body = {
+      contents: [{ parts: [{ text: P.buildGeminiPrompt(spec) }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 1.05, topP: 0.95, maxOutputTokens: 1024 },
+    };
+
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 20000);
+    let res;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+    } finally { clearTimeout(to); }
+
+    if (!res.ok) {
+      const t = await res.text().catch(() => "");
+      throw new Error("gemini-http-" + res.status + " " + t.slice(0, 160));
+    }
+    const json = await res.json();
+    const text = json &&
+      json.candidates && json.candidates[0] &&
+      json.candidates[0].content && json.candidates[0].content.parts &&
+      json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+    if (!text) throw new Error("gemini-empty");
+
+    let data;
+    try { data = JSON.parse(text); }
+    catch (e) {
+      const m = text.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error("gemini-parse");
+      data = JSON.parse(m[0]);
+    }
+    data.origin = "GEMINI:" + model;
+    return data; // 正規化は CGC.ai.sanitize が行う
+  }
+
+  return { generate };
+})();
+
+
+/* ===== js/ai/index.js ===== */
+// CGC.ai — プロバイダ差し替え層。generateCreature() が唯一の入口。
+// 設計方針: AIサービスは差し替え可能。Gemini→失敗時 Mock フォールバックで「必ず一体生まれる」。
+window.CGC = window.CGC || {}; CGC.ai = CGC.ai || {};
+(function () {
+  "use strict";
+  const U = CGC.util, D = CGC.data, P = CGC.ai.prompt;
+
+  // 外部(AI)出力を安全な範囲に正規化。壊れた値はデフォルトへ。
+  function sanitize(data, spec, seedInput) {
+    const valEl = (e) => (D.ELEMENT_IDS.includes(e) ? e : null);
+    const out = {};
+    out.name = String(data.name || "ゼノモン").slice(0, 24);
+    out.element = valEl(data.element) || spec.elements[0] || "Metal";
+    out.element2 = valEl(data.element2);
+    out.form = data.form || spec.forms[0] || "Amorphous";
+    out.personality = String(data.personality || "沈着").slice(0, 12);
+    out.rarity = P.RARITY_ORDER.includes(data.rarity) ? data.rarity : spec.rarity;
+    out.type = String(data.type || (D.ELEMENTS[out.element].jp + "型")).slice(0, 24);
+    out.description = String(data.description || "").slice(0, 240);
+    out.dexText = String(data.dexText || data.description || "").slice(0, 160);
+    out.cry = String(data.cry || "…").slice(0, 16);
+
+    const b = data.base || {};
+    out.base = {
+      hp: U.clamp(Math.round(+b.hp || 45), 30, 120),
+      atk: U.clamp(Math.round(+b.atk || 22), 10, 95),
+      def: U.clamp(Math.round(+b.def || 20), 10, 90),
+      spd: U.clamp(Math.round(+b.spd || 20), 10, 95),
+    };
+
+    let skills = Array.isArray(data.skills) ? data.skills : [];
+    skills = skills.filter((s) => s && s.name).slice(0, 4).map((s) => ({
+      name: String(s.name).slice(0, 18),
+      element: valEl(s.element) || out.element,
+      power: U.clamp(Math.round(+s.power || 50), 0, 100),
+      kind: ["attack", "special", "buff"].includes(s.kind) ? s.kind : "attack",
+    }));
+    if (!skills.length) skills = [{ name: "タックル", element: out.element, power: 50, kind: "attack" }];
+    if (!skills.some((s) => s.kind === "attack" && s.power > 0)) {
+      skills.unshift({ name: "ストライク", element: out.element, power: 55, kind: "attack" });
+    }
+    out.skills = skills;
+
+    out.evolveLevel = 12;
+    out.evolveInto = data.evolveInto ? String(data.evolveInto).slice(0, 24) : null;
+    out.evolveNote = String(data.evolveNote || "レベル12で進化する。").slice(0, 120);
+    out.spriteSeed = (U.hash(out.name + out.element + out.form + (seedInput || "")) ^ (Date.now() & 0xffff)) >>> 0;
+    out.origin = data.origin || "AI";
+    out._spec = spec;
+    return out;
+  }
+
+  // keys:[{category,id,rarity}], hint:string, config:{provider,apiKey,model}
+  async function generateCreature(keys, hint, config) {
+    const spec = P.buildSpec(keys || [], hint || "");
+    const seedInput = (hint || "") + "|" + (keys || []).map((k) => k.category + ":" + k.id).join(",");
+    config = config || { provider: "mock" };
+
+    if (config.provider === "gemini" && config.apiKey) {
+      try {
+        const raw = await CGC.ai.gemini.generate(spec, seedInput, config);
+        return { data: sanitize(raw, spec, seedInput), source: raw.origin || "GEMINI", fellBack: false };
+      } catch (e) {
+        console.warn("Gemini generation failed, falling back to Mock:", e.message);
+        const data = CGC.ai.mock.generate(spec, seedInput);
+        return { data, source: data.origin, fellBack: true, error: e.message };
+      }
+    }
+    const data = CGC.ai.mock.generate(spec, seedInput);
+    return { data, source: data.origin, fellBack: false };
+  }
+
+  CGC.ai.sanitize = sanitize;
+  CGC.ai.generateCreature = generateCreature;
+})();
+
+
+/* ===== js/state.js ===== */
+// CGC.state — セーブデータと進行状態（β版は localStorage。サーバー同期は将来対応）
+window.CGC = window.CGC || {};
+CGC.state = (function () {
+  "use strict";
+  const U = CGC.util;
+  const SAVE_KEY = "cgc.save.v1";
+
+  const RANKS = [
+    { min: 0, title: "見習い研究員" },
+    { min: 60, title: "研究員" },
+    { min: 180, title: "上級研究員" },
+    { min: 400, title: "主任研究員" },
+    { min: 800, title: "CGC主任トレーナー" },
+    { min: 1500, title: "世界最高のCGCトレーナー" },
+  ];
+  function rankTitle(points) {
+    let t = RANKS[0].title;
+    for (const r of RANKS) if (points >= r.min) t = r.title;
+    return t;
+  }
+  function nextRank(points) {
+    for (const r of RANKS) if (points < r.min) return r;
+    return null;
+  }
+
+  function defaults() {
+    return {
+      version: 1,
+      player: { name: "研究員", rankPoints: 0 },
+      resources: { energy: 20, energyMax: 24, data: 60 },
+      keys: {}, // "category:id:rarity" -> count
+      creatures: [],
+      activeId: null,
+      leaderboard: null,
+      settings: { provider: "mock", apiKey: "", model: "gemini-1.5-flash" },
+      stats: { battlesWon: 0, explores: 0, generated: 0 },
+      flags: { seededStart: false, firstGen: false },
+      createdAt: Date.now(),
+    };
+  }
+
+  let _state = null;
+  function get() {
+    if (_state) return _state;
+    _state = U.storage.load(SAVE_KEY, null) || defaults();
+    // 軽いマイグレーション
+    const d = defaults();
+    _state = Object.assign({}, d, _state);
+    _state.resources = Object.assign({}, d.resources, _state.resources);
+    _state.settings = Object.assign({}, d.settings, _state.settings);
+    _state.stats = Object.assign({}, d.stats, _state.stats);
+    _state.flags = Object.assign({}, d.flags, _state.flags);
+    return _state;
+  }
+  function save() { U.storage.save(SAVE_KEY, get()); }
+  function reset() { U.storage.del(SAVE_KEY); _state = defaults(); save(); return _state; }
+  function hasSave() { return !!U.storage.load(SAVE_KEY, null); }
+
+  // --- Info Key ---
+  const keyId = (k) => `${k.category}:${k.id}:${k.rarity}`;
+  function addKey(k, n) {
+    const s = get(); const id = keyId(k);
+    s.keys[id] = (s.keys[id] || 0) + (n || 1);
+  }
+  function listKeys() {
+    const s = get();
+    return Object.keys(s.keys).filter((id) => s.keys[id] > 0).map((id) => {
+      const [category, kid, rarity] = id.split(":");
+      return { category, id: kid, rarity, count: s.keys[id], key: id };
+    });
+  }
+  function spendKeys(keys) {
+    const s = get();
+    keys.forEach((k) => {
+      const id = keyId(k);
+      if (s.keys[id]) { s.keys[id] -= 1; if (s.keys[id] <= 0) delete s.keys[id]; }
+    });
+  }
+  function keyCount() {
+    const s = get();
+    return Object.values(s.keys).reduce((a, b) => a + b, 0);
+  }
+
+  // --- creatures ---
+  function addCreature(c) { const s = get(); s.creatures.push(c); if (!s.activeId) s.activeId = c.id; }
+  function active() { const s = get(); return s.creatures.find((c) => c.id === s.activeId) || s.creatures[0] || null; }
+  function setActive(id) { get().activeId = id; }
+  function getCreature(id) { return get().creatures.find((c) => c.id === id) || null; }
+
+  // --- resources ---
+  function addEnergy(n) { const s = get(); s.resources.energy = U.clamp(s.resources.energy + n, 0, 999); }
+  function restEnergy() { const s = get(); s.resources.energy = s.resources.energyMax; }
+  function addData(n) { const s = get(); s.resources.data = Math.max(0, s.resources.data + n); }
+  function addRankPoints(n) { get().player.rankPoints += n; }
+
+  return {
+    get, save, reset, hasSave, defaults,
+    RANKS, rankTitle, nextRank,
+    keyId, addKey, listKeys, spendKeys, keyCount,
+    addCreature, active, setActive, getCreature,
+    addEnergy, restEnergy, addData, addRankPoints,
+  };
+})();
+
+
+/* ===== js/battle.js ===== */
+// CGC.battle — ターン制バトルのロジック（UI非依存）
+window.CGC = window.CGC || {};
+CGC.battle = (function () {
+  "use strict";
+  const D = CGC.data, CR = CGC.creature;
+
+  function side(creature) {
+    return {
+      ref: creature,
+      name: creature.name,
+      hp: CR.maxHp(creature),
+      maxHp: CR.maxHp(creature),
+      atkBuff: 1, defBuff: 1,
+    };
+  }
+
+  function create(playerCreature, enemyCreature) {
+    return {
+      player: side(playerCreature),
+      enemy: side(enemyCreature),
+      turn: 1, over: false, winner: null,
+    };
+  }
+
+  function damage(att, def, skill) {
+    const a = CR.stat(att.ref, "atk") * att.atkBuff;
+    const d = CR.stat(def.ref, "def") * def.defBuff;
+    const eff = D.effectiveness(skill.element, def.ref.element);
+    const stab = skill.element === att.ref.element ? 1.2 : 1;
+    const variance = 0.85 + Math.random() * 0.15;
+    let dmg = skill.power * 0.5 * (a / Math.max(1, d)) * eff * stab * variance;
+    dmg = Math.max(1, Math.round(dmg + skill.power * 0.15));
+    return { dmg, eff };
+  }
+
+  // buff技の効果を名前から解決
+  function applyBuff(actor, skill) {
+    const n = skill.name;
+    if (/リジェネ|再生|ヒール/.test(n)) {
+      const heal = Math.round(actor.maxHp * 0.28);
+      actor.hp = Math.min(actor.maxHp, actor.hp + heal);
+      return { text: `${actor.name} はHPを${heal}回復した！`, kind: "heal" };
+    }
+    if (/バリア|障壁|カモフラ|擬態/.test(n)) {
+      actor.defBuff = Math.min(2.2, actor.defBuff + 0.4);
+      return { text: `${actor.name} の防御が上がった！`, kind: "def" };
+    }
+    // それ以外は攻撃バフ
+    actor.atkBuff = Math.min(2.4, actor.atkBuff + 0.4);
+    return { text: `${actor.name} の攻撃が高まった！`, kind: "atk" };
+  }
+
+  // 1体の行動を解決 → イベント
+  function act(actor, target, skill) {
+    const events = [];
+    if (skill.kind === "buff") {
+      events.push({ msg: `${actor.name} の ${skill.name}！` });
+      const r = applyBuff(actor, skill);
+      events.push({ msg: r.text, fx: r.kind, side: actor });
+      return events;
+    }
+    const bonus = skill.kind === "special" ? 1.15 : 1;
+    const r = damage(actor, target, skill);
+    const dmg = Math.round(r.dmg * bonus);
+    target.hp = Math.max(0, target.hp - dmg);
+    let tag = "";
+    if (r.eff > 1) tag = "　効果はバツグンだ！";
+    else if (r.eff < 1) tag = "　効果はいまひとつ…";
+    events.push({ msg: `${actor.name} の ${skill.name}！ ${dmg} ダメージ${tag}`, dmg, side: target, fx: "hit" });
+    return events;
+  }
+
+  // 敵AI: HP低下時に回復、基本は最も火力の出る攻撃
+  function chooseEnemySkill(bt) {
+    const skills = bt.enemy.ref.skills;
+    const heals = skills.filter((s) => s.kind === "buff" && /リジェネ|再生|ヒール/.test(s.name));
+    if (heals.length && bt.enemy.hp < bt.enemy.maxHp * 0.3 && Math.random() < 0.6) return heals[0];
+    const atks = skills.filter((s) => s.kind !== "buff");
+    const pool = atks.length ? atks : skills;
+    // 相性の良い技を優先
+    let best = pool[0], bestScore = -1;
+    for (const s of pool) {
+      const score = s.power * D.effectiveness(s.element, bt.player.ref.element) * (0.8 + Math.random() * 0.4);
+      if (score > bestScore) { bestScore = score; best = s; }
+    }
+    return best;
+  }
+
+  function speedFirst(bt) {
+    return CR.stat(bt.player.ref, "spd") >= CR.stat(bt.enemy.ref, "spd");
+  }
+
+  // プレイヤーがスキルを選んだ1ターンを解決（先手/後手を含む）
+  function playerTurn(bt, skillIndex) {
+    if (bt.over) return [];
+    const pSkill = bt.player.ref.skills[skillIndex];
+    const eSkill = chooseEnemySkill(bt);
+    const events = [];
+    const order = speedFirst(bt)
+      ? [["player", pSkill], ["enemy", eSkill]]
+      : [["enemy", eSkill], ["player", pSkill]];
+
+    for (const [who, skill] of order) {
+      if (bt.over) break;
+      if (who === "player") events.push(...act(bt.player, bt.enemy, skill));
+      else events.push(...act(bt.enemy, bt.player, skill));
+      if (bt.enemy.hp <= 0) { bt.over = true; bt.winner = "player"; events.push({ msg: `${bt.enemy.name} をシャットダウンした！`, end: true }); }
+      else if (bt.player.hp <= 0) { bt.over = true; bt.winner = "enemy"; events.push({ msg: `${bt.player.name} は活動を停止した…`, end: true }); }
+    }
+    bt.turn += 1;
+    return events;
+  }
+
+  // 自動戦闘（大会用）: 決着まで回して勝敗を返す
+  function autoResolve(playerCreature, enemyCreature, maxTurns) {
+    const bt = create(playerCreature, enemyCreature);
+    let guard = 0;
+    while (!bt.over && guard++ < (maxTurns || 40)) {
+      const atks = playerCreature.skills.map((s, i) => ({ s, i })).filter((x) => x.s.kind !== "buff");
+      let idx = 0, best = -1;
+      const pool = atks.length ? atks : playerCreature.skills.map((s, i) => ({ s, i }));
+      for (const x of pool) {
+        const sc = x.s.power * D.effectiveness(x.s.element, enemyCreature.element);
+        if (sc > best) { best = sc; idx = x.i; }
+      }
+      playerTurn(bt, idx);
+    }
+    return { win: bt.winner === "player", turns: bt.turn, hpLeft: bt.player.hp, maxHp: bt.player.maxHp };
+  }
+
+  return { create, playerTurn, autoResolve, chooseEnemySkill };
+})();
+
+
+/* ===== js/explore.js ===== */
+// CGC.explore — 探索：エンカウント / Info Key 発見 / 資源入手
+window.CGC = window.CGC || {};
+CGC.explore = (function () {
+  "use strict";
+  const U = CGC.util, D = CGC.data, S = CGC.state;
+  const ENERGY_COST = 2;
+
+  function randomKey(rand, region) {
+    const tier = region.tier;
+    // カテゴリ選択（起源は高tierのみ）
+    const catItems = [
+      { v: "element", w: 30 }, { v: "form", w: 22 }, { v: "temper", w: 18 }, { v: "ability", w: 20 },
+    ];
+    if (tier >= 2) catItems.push({ v: "origin", w: tier >= 3 ? 12 : 5 });
+    const category = U.weighted(rand, catItems);
+
+    let id;
+    if (category === "element" && region.elements.length && U.chance(rand, 0.7)) {
+      id = U.pick(rand, region.elements);
+    } else {
+      id = U.pick(rand, D.CATEGORIES[category].entries).id;
+    }
+    const rarity = U.weighted(rand, [
+      { v: "Common", w: Math.max(10, 62 - tier * 12) },
+      { v: "Rare", w: 26 + tier * 4 },
+      { v: "Epic", w: 8 + tier * 5 },
+      { v: "Legendary", w: tier >= 3 ? 6 : tier - 1 },
+    ]);
+    return { category, id, rarity };
+  }
+
+  function enemyLevel(region) {
+    const active = S.active();
+    const base = active ? active.level : 1;
+    const jitter = region.tier + Math.floor(Math.random() * 3) - 1;
+    return U.clamp(base + jitter - 1, 1, 60);
+  }
+
+  function buildEnemy(region) {
+    const rand = U.rng((Math.random() * 1e9) | 0);
+    const w = CGC.ai.mock.generateWild({
+      rand, elements: region.elements, tier: region.tier, level: enemyLevel(region),
+    });
+    const c = CGC.creature.create(Object.assign({ level: w.level }, w.data));
+    return c;
+  }
+
+  // 探索を1回実行。energy を消費して結果イベントを返す。
+  function run(region) {
+    const s = S.get();
+    if (s.resources.energy < ENERGY_COST) {
+      return { type: "tired", msg: "エネルギーが足りない。休息が必要だ。" };
+    }
+    S.addEnergy(-ENERGY_COST);
+    s.stats.explores += 1;
+    const rand = U.rng((Math.random() * 1e9) | 0);
+
+    const roll = U.weighted(rand, [
+      { v: "encounter", w: 42 },
+      { v: "keys", w: 30 },
+      { v: "resource", w: 16 },
+      { v: "lore", w: 8 },
+      { v: "nothing", w: 4 },
+    ]);
+
+    if (roll === "encounter") {
+      return { type: "encounter", region, enemy: buildEnemy(region) };
+    }
+    if (roll === "keys") {
+      const n = U.randint(rand, 1, region.tier + 1);
+      const drops = [];
+      for (let i = 0; i < n; i++) { const k = randomKey(rand, region); S.addKey(k, 1); drops.push(k); }
+      const data = U.randint(rand, 3, 8) * region.tier;
+      S.addData(data);
+      S.save();
+      return { type: "keys", drops, data, msg: `Info Key を ${n} 個回収した。データ +${data}` };
+    }
+    if (roll === "resource") {
+      const energy = U.randint(rand, 3, 6);
+      const data = U.randint(rand, 6, 14) * region.tier;
+      S.addEnergy(energy); S.addData(data); S.save();
+      return { type: "resource", energy, data, msg: `補給ポッドを発見！ エネルギー +${energy} / データ +${data}` };
+    }
+    if (roll === "lore") {
+      const data = U.randint(rand, 5, 12);
+      S.addData(data); S.save();
+      const lore = U.pick(rand, [
+        "崩壊前の研究ログを発見した。暴走の直前、全個体の制御信号が一斉に途絶していた。",
+        "壁面に謎の紋章。あの組織の痕跡か。",
+        "『CGCは対症療法にすぎない』——古い研究者の走り書きが残されていた。",
+        "暴走個体の残骸から、見たことのない設計思想の断片を検出した。",
+      ]);
+      return { type: "lore", msg: lore, data };
+    }
+    S.save();
+    return { type: "nothing", msg: "特に何も見つからなかった…" };
+  }
+
+  // 戦闘勝利などの報酬用: 地域からInfo Keyをn個ドロップして付与
+  function dropKeys(region, n) {
+    const rand = U.rng((Math.random() * 1e9) | 0);
+    const drops = [];
+    for (let i = 0; i < n; i++) { const k = randomKey(rand, region); S.addKey(k, 1); drops.push(k); }
+    return drops;
+  }
+
+  return { run, buildEnemy, dropKeys, randomKey, ENERGY_COST };
+})();
+
+
+/* ===== js/tournament.js ===== */
+// CGC.tournament — 大会とランキング（β版はローカルのAIライバルと対戦）
+window.CGC = window.CGC || {};
+CGC.tournament = (function () {
+  "use strict";
+  const U = CGC.util, S = CGC.state, CR = CGC.creature;
+
+  const RIVAL_NAMES = ["カイン", "ミレイユ", "ドクター・ゾフ", "レン", "ヴィオラ", "統制官No.9"];
+
+  function ensureLeaderboard() {
+    const s = S.get();
+    if (s.leaderboard) return s.leaderboard;
+    const rand = U.rng(U.hash("cgc-rivals-" + s.createdAt));
+    s.leaderboard = RIVAL_NAMES.map((name, i) => ({
+      name, points: 120 + i * 90 + U.randint(rand, 0, 60), isRival: true,
+    }));
+    S.save();
+    return s.leaderboard;
+  }
+
+  // 挑戦相手（プレイヤーのレベル帯に合わせたAIクリーチャー）を3体
+  function opponents() {
+    const active = S.active();
+    const lvl = active ? active.level : 3;
+    const tierFor = (i) => U.clamp(1 + Math.floor((lvl + i * 3) / 6), 1, 3);
+    const rand = U.rng((Math.random() * 1e9) | 0);
+    return [0, 1, 2].map((i) => {
+      const w = CGC.ai.mock.generateWild({ rand, tier: tierFor(i), level: U.clamp(lvl + i * 2 - 1, 1, 60) });
+      const c = CGC.creature.create(Object.assign({ level: w.level }, w.data));
+      return { trainer: RIVAL_NAMES[(i * 2) % RIVAL_NAMES.length], creature: c, reward: 20 + i * 20 };
+    });
+  }
+
+  // 1試合（自動戦闘）
+  function fight(oppEntry) {
+    const active = S.active();
+    if (!active) return { error: "no-creature" };
+    const res = CGC.battle.autoResolve(active, oppEntry.creature);
+    let points = 0, xp = 0, data = 0;
+    if (res.win) {
+      points = oppEntry.reward;
+      xp = Math.round(CR.power(oppEntry.creature) * 0.25 + oppEntry.creature.level * 4);
+      data = oppEntry.reward;
+      S.addRankPoints(points);
+      S.addData(data);
+      const evs = CR.addXp(active, xp);
+      res.levelups = evs.filter((e) => e.type === "levelup").length;
+      res.canEvolve = evs.some((e) => e.type === "canEvolve");
+    } else {
+      points = 6; // 参加ポイント
+      S.addRankPoints(points);
+    }
+    updatePlayerOnBoard();
+    S.save();
+    return Object.assign(res, { points, xp, data });
+  }
+
+  function updatePlayerOnBoard() {
+    const s = S.get();
+    ensureLeaderboard();
+    const me = s.leaderboard.find((e) => e.isPlayer);
+    if (me) me.points = s.player.rankPoints;
+    else s.leaderboard.push({ name: s.player.name + "（あなた）", points: s.player.rankPoints, isPlayer: true });
+  }
+
+  function board() {
+    ensureLeaderboard();
+    updatePlayerOnBoard();
+    return S.get().leaderboard.slice().sort((a, b) => b.points - a.points);
+  }
+
+  return { opponents, fight, board, ensureLeaderboard };
+})();
+
+
+/* ===== js/ui.js ===== */
+// CGC.ui — 画面描画とルーティング
+window.CGC = window.CGC || {};
+CGC.ui = (function () {
+  "use strict";
+  const U = CGC.util, D = CGC.data, S = CGC.state, CR = CGC.creature;
+  const el = U.el;
+  const GEN_COST_DATA = 30;
+  const TRAIN_ENERGY = 3, FEED_DATA = 15;
+
+  let root, labSelection = [];
+
+  function init(node) { root = node; }
+
+  // ============ 共通パーツ ============
+  function badge(element, text) {
+    const e = D.ELEMENTS[element];
+    return el("span", { class: "elem-badge", style: `--c:${e ? e.color : "#888"}` }, text || (e ? e.jp : element));
+  }
+  function rarityTag(rarity) {
+    const r = D.RARITY[rarity] || D.RARITY.Common;
+    return el("span", { class: "rarity rarity-" + rarity, style: `--rc:${r.color}` }, r.jp);
+  }
+  function spriteFrame(creature, size, cls) {
+    const frame = el("div", { class: "sprite-frame " + (cls || ""), style: `--gc:${(D.ELEMENTS[creature.element] || {}).color || "#888"}` });
+    frame.appendChild(CGC.sprite.makeCanvas(creature, size || 96));
+    return frame;
+  }
+  function statRow(label, val, max, color) {
+    const pct = Math.round(U.clamp(val / (max || 130), 0, 1) * 100);
+    return el("div", { class: "stat-row" }, [
+      el("span", { class: "stat-label" }, label),
+      el("div", { class: "stat-bar" }, el("i", { style: `width:${pct}%;background:${color || "#5ad1ff"}` })),
+      el("span", { class: "stat-val" }, String(val)),
+    ]);
+  }
+  function creatureStats(c) {
+    return el("div", { class: "stats" }, [
+      statRow("HP", CR.maxHp(c), 140, "#5ad86b"),
+      statRow("ATK", CR.stat(c, "atk"), 110, "#ff7a5c"),
+      statRow("DEF", CR.stat(c, "def"), 110, "#5ad1ff"),
+      statRow("SPD", CR.stat(c, "spd"), 110, "#ffd23c"),
+    ]);
+  }
+  function toast(msg, kind) {
+    const t = el("div", { class: "toast " + (kind || "") }, msg);
+    document.body.appendChild(t);
+    requestAnimationFrame(() => t.classList.add("show"));
+    setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 300); }, 2200);
+  }
+  function btn(label, onClick, cls) {
+    return el("button", { class: "btn " + (cls || ""), onClick }, label);
+  }
+
+  function topbar() {
+    const s = S.get();
+    const bar = el("div", { class: "topbar" }, [
+      el("div", { class: "brand", onClick: () => go("hub") }, [el("span", { class: "logo" }, "CGC"), el("span", { class: "brand-sub" }, "Creature Growth Control")]),
+      el("div", { class: "res" }, [
+        el("div", { class: "res-item", title: "ランク" }, [el("b", {}, S.rankTitle(s.player.rankPoints)), el("small", {}, "★" + s.player.rankPoints)]),
+        el("div", { class: "res-item", title: "エネルギー" }, [el("b", {}, "⚡ " + s.resources.energy), el("small", {}, "/" + s.resources.energyMax)]),
+        el("div", { class: "res-item", title: "データ" }, [el("b", {}, "◈ " + s.resources.data)]),
+        el("div", { class: "res-item", title: "Info Key" }, [el("b", {}, "🔑 " + S.keyCount())]),
+      ]),
+    ]);
+    return bar;
+  }
+
+  function screen(title, children, opts) {
+    opts = opts || {};
+    const head = el("div", { class: "screen-head" }, [
+      opts.back !== false ? btn("← 戻る", () => go(opts.back || "hub"), "ghost") : null,
+      el("h1", {}, title),
+    ]);
+    return el("div", { class: "screen " + (opts.cls || "") }, [head, children]);
+  }
+
+  function render(node) {
+    U.clear(root);
+    root.appendChild(topbar());
+    root.appendChild(node);
+  }
+
+  // ============ ルーター ============
+  const screens = {};
+  let current = "title";
+  function go(name, params) {
+    current = name;
+    S.save();
+    (screens[name] || screens.hub)(params || {});
+    window.scrollTo(0, 0);
+  }
+
+  // ============ タイトル ============
+  screens.title = function () {
+    const has = S.get().creatures.length > 0;
+    const view = el("div", { class: "title-screen" }, [
+      el("div", { class: "title-logo" }, [
+        el("h1", {}, "CREATURE GROWTH CONTROL"),
+        el("p", { class: "tagline" }, "Create Your Only One Creature"),
+        el("p", { class: "title-desc" }, "AIによって世界に一体だけのクリーチャーを誕生させるオンラインRPG（プロトタイプ）"),
+      ]),
+      el("div", { class: "title-actions" }, [
+        has ? btn("▶ つづきから", () => go("hub"), "primary big") : null,
+        btn(has ? "＋ 新規プロジェクト（初期化）" : "▶ はじめる", () => {
+          if (has && !confirm("既存のデータを消して最初から始めますか？")) return;
+          CGC.game.newProject();
+          go("intro");
+        }, has ? "big" : "primary big"),
+        btn("⚙ 設定", () => go("settings"), "ghost big"),
+      ]),
+      el("p", { class: "title-foot" }, "β版 / AI生成はデフォルトでオフライン動作。設定でGemini APIキーを入れると本番AI生成に切替。"),
+    ]);
+    U.clear(root); root.appendChild(view);
+  };
+
+  // ============ イントロ（世界観） ============
+  screens.intro = function () {
+    const view = screen("Prologue — 20XX年", el("div", { class: "intro" }, [
+      el("p", {}, "AI・遺伝子工学・量子計算が飛躍し、人類は人工生命体『クリーチャー』の開発に成功した。"),
+      el("p", {}, "しかしある日、世界中のクリーチャーが突然暴走。文明は崩壊した。"),
+      el("p", {}, "数年後、科学者たちは制御技術 —— Creature Growth Control（CGC）を確立する。"),
+      el("p", { class: "intro-strong" }, "あなたはCGC機関の研究員兼戦闘員。世界を調査し、データを集め、"),
+      el("p", { class: "intro-strong" }, "世界に一体だけの、あなただけのクリーチャーを生み出す。"),
+      el("div", { class: "mission" }, [
+        el("h3", {}, "任務"),
+        el("ul", {}, [
+          el("li", {}, "① 世界を救う"), el("li", {}, "② 暴走事件の真相を解明する"),
+          el("li", {}, "③ 暴走を引き起こした組織を壊滅させる"), el("li", {}, "④ 世界最高のCGCトレーナーになる"),
+        ]),
+      ]),
+      btn("研究所へ向かう →", () => go("lab", { first: true }), "primary big"),
+    ]), { back: false });
+    render(view);
+  };
+
+  // ============ ハブ（拠点） ============
+  screens.hub = function () {
+    const s = S.get();
+    const active = S.active();
+    let hero;
+    if (active) {
+      hero = el("div", { class: "hub-hero" }, [
+        spriteFrame(active, 168, "big"),
+        el("div", { class: "hero-info" }, [
+          el("div", { class: "hero-name" }, [el("h2", {}, active.name), rarityTag(active.rarity)]),
+          el("div", { class: "hero-type" }, [badge(active.element), active.element2 ? badge(active.element2) : null, el("span", { class: "type-txt" }, active.type)]),
+          el("p", { class: "hero-lv" }, `Lv.${active.level}　${active.personality}　${active.stage > 1 ? "／進化stage" + active.stage : ""}`),
+          el("p", { class: "hero-dex" }, active.dexText || active.description),
+          creatureStats(active),
+        ]),
+      ]);
+    } else {
+      hero = el("div", { class: "hub-hero empty" }, [
+        el("p", {}, "まだ相棒がいません。研究所でクリーチャーを設計しましょう。"),
+        btn("研究所で生成する →", () => go("lab"), "primary"),
+      ]);
+    }
+
+    const nav = el("div", { class: "hub-nav" }, [
+      navCard("🧭", "探索", "世界を調べ、Info Keyとデータを集める", () => go("explore")),
+      navCard("🧬", "研究所", "AIで世界に一体のクリーチャーを生成", () => go("lab"), "accent"),
+      navCard("💪", "育成", "訓練・給餌・進化で相棒を強くする", () => go("raise")),
+      navCard("📗", "図鑑", "生み出したクリーチャーの記録", () => go("dex")),
+      navCard("🏆", "大会", "ランキングを駆け上がれ", () => go("tournament")),
+      navCard("⚙", "設定", "AI設定・プレイヤー名・データ", () => go("settings")),
+    ]);
+
+    render(el("div", { class: "screen hub" }, [
+      el("div", { class: "screen-head" }, [el("h1", {}, "CGC ラボ拠点")]),
+      hero, nav,
+      s.resources.energy < CGC.explore.ENERGY_COST ? el("div", { class: "hint" }, ["エネルギー切れ。", btn("休息する", () => { S.restEnergy(); S.save(); go("hub"); }, "small")]) : null,
+    ]));
+  };
+  function navCard(icon, title, desc, onClick, cls) {
+    return el("div", { class: "nav-card " + (cls || ""), onClick }, [
+      el("div", { class: "nav-icon" }, icon),
+      el("div", {}, [el("h3", {}, title), el("p", {}, desc)]),
+    ]);
+  }
+
+  // ============ 探索 ============
+  screens.explore = function (params) {
+    const resultBox = el("div", { class: "explore-result" }, params && params.result ? renderExploreResult(params.result) : el("p", { class: "muted" }, "調査する地域を選べ。1回の調査でエネルギーを消費する。"));
+    const regions = el("div", { class: "region-list" }, D.REGIONS.map((r) =>
+      el("div", { class: "region-card tier-" + r.tier, onClick: () => doExplore(r) }, [
+        el("div", { class: "region-top" }, [el("h3", {}, r.name), el("span", { class: "tier" }, "危険度 " + r.tier)]),
+        el("p", {}, r.desc),
+        el("div", { class: "region-elems" }, r.elements.map((e) => badge(e))),
+      ])
+    ));
+    render(screen("探索", el("div", {}, [resultBox, regions])));
+  };
+  function doExplore(region) {
+    const s = S.get();
+    if (s.resources.energy < CGC.explore.ENERGY_COST) { toast("エネルギーが足りない。休息しよう。", "warn"); return; }
+    const result = CGC.explore.run(region);
+    if (result.type === "encounter") { go("battle", { enemy: result.enemy, region, returnTo: "explore" }); return; }
+    go("explore", { result });
+  }
+  function renderExploreResult(result) {
+    if (result.type === "keys") {
+      return el("div", { class: "result-card good" }, [
+        el("h3", {}, "🔑 " + result.msg),
+        el("div", { class: "key-drops" }, result.drops.map(keychip)),
+      ]);
+    }
+    if (result.type === "resource") return el("div", { class: "result-card good" }, el("h3", {}, "📦 " + result.msg));
+    if (result.type === "lore") return el("div", { class: "result-card lore" }, [el("h3", {}, "📖 記録発見"), el("p", {}, result.msg), el("small", {}, "データ +" + result.data)]);
+    if (result.type === "tired") return el("div", { class: "result-card warn" }, el("h3", {}, result.msg));
+    return el("div", { class: "result-card" }, el("h3", {}, result.msg));
+  }
+  function keychip(k) {
+    const r = D.RARITY[k.rarity] || D.RARITY.Common;
+    return el("span", { class: "keychip rarity-" + k.rarity, style: `--rc:${r.color}`, title: D.CATEGORIES[k.category].jp + "／" + r.jp }, [
+      el("small", {}, D.CATEGORIES[k.category].jp), " " + D.labelOf(k.category, k.id),
+    ]);
+  }
+
+  // ============ バトル ============
+  screens.battle = function (params) {
+    const active = S.active();
+    if (!active) { toast("先にクリーチャーを生成しよう", "warn"); go("lab"); return; }
+    const enemy = params.enemy;
+    const bt = CGC.battle.create(active, enemy);
+    const returnTo = params.returnTo || "hub";
+    const region = params.region;
+
+    const pHp = hpBlock(bt.player, "player");
+    const eHp = hpBlock(bt.enemy, "enemy");
+    const log = el("div", { class: "battle-log" });
+    const actions = el("div", { class: "battle-actions" });
+
+    function refreshHp() {
+      pHp.bar.style.width = pct(bt.player) + "%"; pHp.txt.textContent = `${bt.player.hp}/${bt.player.maxHp}`;
+      eHp.bar.style.width = pct(bt.enemy) + "%"; eHp.txt.textContent = `${bt.enemy.hp}/${bt.enemy.maxHp}`;
+      pHp.bar.className = "hp-fill " + hpClass(bt.player);
+      eHp.bar.className = "hp-fill " + hpClass(bt.enemy);
+    }
+    function logLine(msg, cls) { const l = el("div", { class: "log-line " + (cls || "") }, msg); log.appendChild(l); log.scrollTop = log.scrollHeight; }
+
+    function buildActions() {
+      U.clear(actions);
+      active.skills.forEach((sk, i) => {
+        actions.appendChild(el("button", { class: "skill-btn", onClick: () => useSkill(i) }, [
+          el("b", {}, sk.name),
+          el("span", { class: "skill-meta" }, [badge(sk.element), sk.kind === "buff" ? el("i", {}, "補助") : el("i", {}, "威力" + sk.power)]),
+        ]));
+      });
+    }
+    async function useSkill(i) {
+      U.clear(actions); actions.appendChild(el("p", { class: "muted" }, "…"));
+      const events = CGC.battle.playerTurn(bt, i);
+      for (const ev of events) {
+        await U.sleep(420);
+        if (ev.side) { flash(ev.side === bt.player ? pHp.frame : eHp.frame, ev.fx); }
+        refreshHp();
+        logLine(ev.msg, ev.end ? "end" : "");
+      }
+      if (bt.over) return finish();
+      buildActions();
+    }
+    function finish() {
+      U.clear(actions);
+      if (bt.winner === "player") {
+        S.get().stats.battlesWon += 1;
+        const power = CR.power(enemy);
+        const data = Math.round(power * 0.14 + enemy.level * 3);
+        const xp = Math.round(power * 0.3 + enemy.level * 5);
+        S.addData(data);
+        const evs = CR.addXp(active, xp);
+        const drops = region ? CGC.explore.dropKeys(region, U.randint(U.rng(Date.now() | 0), 1, 2)) : [];
+        S.addRankPoints(6); S.save();
+        const lvUp = evs.filter((e) => e.type === "levelup").length;
+        const panel = el("div", { class: "result-card good battle-end" }, [
+          el("h2", {}, "🎉 勝利！"),
+          el("p", {}, `データ +${data}　EXP +${xp}` + (lvUp ? `　Lv+${lvUp}！` : "")),
+          drops.length ? el("div", {}, [el("small", {}, "Info Key入手："), el("div", { class: "key-drops" }, drops.map(keychip))]) : null,
+          evs.some((e) => e.type === "canEvolve") ? el("p", { class: "evolve-note" }, "！ 進化可能になった（育成へ）") : null,
+          el("div", { class: "row" }, [btn("もう一度探索", () => go(returnTo), "primary"), btn("拠点へ", () => go("hub"), "ghost")]),
+        ]);
+        actions.appendChild(panel);
+      } else {
+        active.hp = CR.maxHp(active);
+        actions.appendChild(el("div", { class: "result-card warn battle-end" }, [
+          el("h2", {}, "敗北…"),
+          el("p", {}, "相棒を回収し撤退した。（プロトタイプではロストしません）"),
+          el("div", { class: "row" }, [btn("拠点へ戻る", () => go("hub"), "primary"), btn("再挑戦", () => go(returnTo), "ghost")]),
+        ]));
+      }
+      S.save();
+    }
+
+    buildActions();
+    render(screen("バトル — " + (region ? region.name : "遭遇"), el("div", { class: "battle" }, [
+      el("div", { class: "battlefield" }, [
+        el("div", { class: "combatant enemy" }, [eHp.frameWrap, spriteFrame(enemy, 128, "enemy"), el("div", { class: "cb-name" }, [enemy.name + " Lv." + enemy.level, rarityTag(enemy.rarity)])]),
+        el("div", { class: "vs" }, "VS"),
+        el("div", { class: "combatant player" }, [spriteFrame(active, 128, "player"), pHp.frameWrap, el("div", { class: "cb-name" }, active.name + " Lv." + active.level)]),
+      ]),
+      log, actions,
+    ]), { back: returnTo }));
+    refreshHp();
+    logLine(`野生の ${enemy.name} が現れた！`);
+  };
+  // battle helpers
+  function pct(u) { return Math.max(0, Math.round((u.hp / u.maxHp) * 100)); }
+  function hpClass(u) { const p = u.hp / u.maxHp; return p > 0.5 ? "" : p > 0.2 ? "warn" : "crit"; }
+  function hpBlock(unit, who) {
+    const bar = el("i", { class: "hp-fill" });
+    const txt = el("span", { class: "hp-txt" }, `${unit.hp}/${unit.maxHp}`);
+    const frame = el("div", { class: "hp-frame " + who });
+    const frameWrap = el("div", { class: "hp-wrap" }, [el("div", { class: "hp-bar" }, bar), txt]);
+    return { bar, txt, frame, frameWrap };
+  }
+  function flash(node, fx) {
+    if (!node) return;
+    const cls = fx === "heal" ? "fx-heal" : fx === "hit" ? "fx-hit" : "fx-buff";
+    node.classList.add(cls);
+    setTimeout(() => node.classList.remove(cls), 380);
+  }
+
+  // ============ 研究所（AI生成） ============
+  screens.lab = function (params) {
+    const s = S.get();
+    labSelection = [];
+    const keys = S.listKeys();
+
+    const selBox = el("div", { class: "sel-slots" });
+    const specBox = el("div", { class: "spec-preview" });
+    const hintInput = el("input", { class: "hint-input", type: "text", maxlength: 40, placeholder: "設計の要望（例：炎をまとう孤高の竜）任意" });
+    const genBtn = btn("🧬 生成する", doGenerate, "primary big gen-btn");
+
+    function refreshSel() {
+      U.clear(selBox);
+      if (!labSelection.length) selBox.appendChild(el("p", { class: "muted" }, "下のInfo Keyを選んで設計材料にする（0個でもランダム生成可）"));
+      labSelection.forEach((k, idx) => {
+        const chip = keychip(k); chip.classList.add("removable");
+        chip.addEventListener("click", () => { labSelection.splice(idx, 1); refreshSel(); refreshSpec(); refreshInv(); });
+        selBox.appendChild(chip);
+      });
+      const cost = GEN_COST_DATA;
+      genBtn.disabled = s.resources.data < cost;
+      genBtn.textContent = `🧬 生成する（データ ${cost}）`;
+    }
+    function refreshSpec() {
+      const spec = CGC.ai.prompt.buildSpec(labSelection, hintInput.value);
+      U.clear(specBox);
+      const line = (label, arr, cat) => arr.length ? el("div", { class: "spec-line" }, [el("b", {}, label + "："), ...arr.map((id) => el("span", { class: "spec-tag" }, D.labelOf(cat, id)))]) : null;
+      specBox.appendChild(el("div", { class: "spec-title" }, ["設計プレビュー ", rarityTag(spec.rarity)]));
+      const lines = [
+        line("属性", spec.elements, "element"), line("形態", spec.forms, "form"),
+        line("気質", spec.tempers, "temper"), line("能力", spec.abilities, "ability"),
+        line("起源", spec.origins, "origin"),
+      ].filter(Boolean);
+      if (!lines.length) specBox.appendChild(el("p", { class: "muted" }, "材料なし → AIが自由に設計します"));
+      lines.forEach((l) => specBox.appendChild(l));
+    }
+    const invBox = el("div", { class: "key-inventory" });
+    function refreshInv() {
+      U.clear(invBox);
+      const list = S.listKeys();
+      if (!list.length) { invBox.appendChild(el("p", { class: "muted" }, "Info Keyがありません。まず探索で集めましょう。")); return; }
+      const byCat = {};
+      list.forEach((k) => { (byCat[k.category] = byCat[k.category] || []).push(k); });
+      D.CATEGORY_IDS.forEach((cat) => {
+        if (!byCat[cat]) return;
+        invBox.appendChild(el("div", { class: "inv-cat" }, [
+          el("h4", {}, D.CATEGORIES[cat].jp),
+          el("div", { class: "inv-keys" }, byCat[cat].map((k) => {
+            const used = labSelection.filter((x) => S.keyId(x) === k.key).length;
+            const avail = k.count - used;
+            const c = keychip(k);
+            c.appendChild(el("small", { class: "kc-count" }, "×" + avail));
+            if (avail <= 0) c.classList.add("disabled");
+            else c.addEventListener("click", () => { labSelection.push({ category: k.category, id: k.id, rarity: k.rarity }); refreshSel(); refreshSpec(); refreshInv(); });
+            return c;
+          })),
+        ]));
+      });
+    }
+
+    async function doGenerate() {
+      const cost = GEN_COST_DATA;
+      if (s.resources.data < cost) { toast("データが足りない（探索で集めよう）", "warn"); return; }
+      const selected = labSelection.slice();
+      genBtn.disabled = true;
+      await runReveal(selected, hintInput.value, cost);
+    }
+
+    hintInput.addEventListener("input", refreshSpec);
+    const view = screen("研究所 — Creature Lab", el("div", { class: "lab" }, [
+      params && params.first ? el("div", { class: "lab-first" }, "▶ 最初のクリーチャーを設計せよ。Info Keyと要望を組み合わせ、AIに命を宿らせる。") : null,
+      el("div", { class: "lab-cols" }, [
+        el("div", { class: "lab-left" }, [
+          el("h3", {}, "① 設計材料（選択中）"),
+          selBox, specBox,
+          el("h3", {}, "② 要望（任意）"), hintInput,
+          el("div", { class: "gen-row" }, [genBtn, el("small", { class: "muted" }, "生成で材料キーとデータを消費します")]),
+          el("p", { class: "src-note" }, "AIエンジン：" + (s.settings.provider === "gemini" && s.settings.apiKey ? "Gemini API" : "オフライン生成(Mock)")),
+        ]),
+        el("div", { class: "lab-right" }, [el("h3", {}, "Info Key インベントリ"), invBox]),
+      ]),
+    ]), { back: current === "intro" ? "hub" : "hub" });
+    render(view);
+    refreshSel(); refreshSpec(); refreshInv();
+  };
+
+  // 生成 → 演出 → お披露目（本ゲーム最大の演出）
+  async function runReveal(selectedKeys, hint, cost) {
+    const s = S.get();
+    // 演出画面
+    const canvas = el("canvas", { width: 200, height: 200, class: "reveal-canvas hidden" });
+    const nameEl = el("h1", { class: "reveal-name" }, "");
+    const bodyEl = el("div", { class: "reveal-body hidden" });
+    const statusEl = el("p", { class: "reveal-status" }, "遺伝子配列を編集中…");
+    const stage = el("div", { class: "reveal-stage" }, [
+      el("div", { class: "reveal-fx" }),
+      canvas, statusEl, nameEl, bodyEl,
+    ]);
+    render(el("div", { class: "screen reveal" }, [el("div", { class: "reveal-wrap" }, stage)]));
+
+    const steps = ["Info Keyを解析中…", "AIが設計図を描いています…", "DNAを編集中…", "生命を起動中…"];
+    let si = 0; const iv = setInterval(() => { statusEl.textContent = steps[si % steps.length]; si++; }, 700);
+
+    const t0 = Date.now();
+    let result;
+    try {
+      result = await CGC.ai.generateCreature(selectedKeys, hint, s.settings);
+    } catch (e) {
+      result = { data: CGC.ai.mock.generate(CGC.ai.prompt.buildSpec(selectedKeys, hint), hint), source: "MOCK", fellBack: true };
+    }
+    const elapsed = Date.now() - t0;
+    if (elapsed < 1600) await U.sleep(1600 - elapsed); // ドラマのための最低演出時間
+    clearInterval(iv);
+
+    // 消費を確定
+    S.addData(-cost);
+    S.spendKeys(selectedKeys);
+    s.stats.generated += 1; s.flags.firstGen = true;
+
+    const creature = CR.create(result.data);
+    S.addCreature(creature);
+    S.save();
+
+    // お披露目
+    statusEl.textContent = "";
+    stage.classList.add("born");
+    canvas.classList.remove("hidden");
+    CGC.sprite.render(canvas, creature, { scale: 8 });
+    toast("世界に一体だけのクリーチャーが誕生した！", "born");
+
+    // 名前をタイプ演出
+    await typeText(nameEl, creature.name, 55);
+    bodyEl.classList.remove("hidden");
+    U.clear(bodyEl);
+    bodyEl.appendChild(el("div", { class: "reveal-tags" }, [badge(creature.element), creature.element2 ? badge(creature.element2) : null, rarityTag(creature.rarity), el("span", { class: "type-txt" }, creature.type)]));
+    bodyEl.appendChild(el("p", { class: "reveal-cry" }, "「" + creature.cry + "」"));
+    bodyEl.appendChild(el("p", { class: "reveal-desc" }, creature.description));
+    bodyEl.appendChild(el("p", { class: "reveal-dex" }, "図鑑：" + creature.dexText));
+    bodyEl.appendChild(creatureStats(creature));
+    bodyEl.appendChild(el("div", { class: "reveal-skills" }, creature.skills.map((sk) => el("span", { class: "skill-pill" }, [badge(sk.element), sk.name]))));
+    if (result.fellBack) bodyEl.appendChild(el("p", { class: "muted small" }, "※ Gemini生成に失敗したためオフライン生成にフォールバックしました：" + (result.error || "")));
+    bodyEl.appendChild(el("p", { class: "muted small" }, "生成エンジン：" + result.source));
+    bodyEl.appendChild(el("div", { class: "row center" }, [
+      btn("相棒にする", () => { S.setActive(creature.id); S.save(); toast(creature.name + " を相棒にした！"); go("hub"); }, "primary big"),
+      btn("図鑑を見る", () => go("dex"), "ghost big"),
+      btn("もう一体生成", () => go("lab"), "ghost"),
+    ]));
+  }
+  function typeText(node, text, speed) {
+    return new Promise((res) => {
+      node.textContent = ""; let i = 0;
+      const iv = setInterval(() => { node.textContent += text[i++]; if (i >= text.length) { clearInterval(iv); res(); } }, speed);
+    });
+  }
+
+  // ============ 育成 ============
+  screens.raise = function () {
+    const c = S.active();
+    if (!c) { toast("クリーチャーがいません", "warn"); go("lab"); return; }
+    const s = S.get();
+    const xpNext = CR.xpToNext(c.level);
+    const xpPct = Math.round((c.xp / xpNext) * 100);
+
+    function rebuild() { go("raise"); }
+    function train() {
+      if (s.resources.energy < TRAIN_ENERGY) { toast("エネルギー不足。休息を。", "warn"); return; }
+      S.addEnergy(-TRAIN_ENERGY);
+      const gain = 10 + c.level * 2 + Math.floor(Math.random() * 6);
+      const evs = CR.addXp(c, gain); S.save();
+      toast("訓練！ EXP +" + gain, "good");
+      handleLevelEvents(evs); rebuild();
+    }
+    function feed() {
+      if (s.resources.data < FEED_DATA) { toast("データ不足", "warn"); return; }
+      S.addData(-FEED_DATA);
+      const gain = 22 + c.level; const evs = CR.addXp(c, gain); S.save();
+      toast("バイオデータ供給！ EXP +" + gain, "good");
+      handleLevelEvents(evs); rebuild();
+    }
+    function doEvolve() {
+      const before = c.name;
+      const r = CR.evolve(c);
+      if (!r) { toast("進化条件を満たしていない", "warn"); return; }
+      S.save();
+      evolveAnimation(before, c);
+    }
+
+    render(screen("育成 — " + c.name, el("div", { class: "raise" }, [
+      el("div", { class: "raise-main" }, [
+        spriteFrame(c, 160, "big"),
+        el("div", { class: "raise-info" }, [
+          el("div", { class: "hero-name" }, [el("h2", {}, c.name), rarityTag(c.rarity)]),
+          el("div", { class: "hero-type" }, [badge(c.element), c.element2 ? badge(c.element2) : null, el("span", { class: "type-txt" }, c.type + "／stage" + c.stage)]),
+          el("p", {}, `Lv.${c.level}　${c.personality}`),
+          el("div", { class: "xp-bar" }, [el("i", { style: `width:${xpPct}%` }), el("span", {}, `EXP ${c.xp}/${xpNext}`)]),
+          creatureStats(c),
+        ]),
+      ]),
+      el("div", { class: "raise-actions" }, [
+        actionTile("🏋️ 訓練", `エネルギー ${TRAIN_ENERGY}`, train, s.resources.energy >= TRAIN_ENERGY),
+        actionTile("🧪 データ供給", `データ ${FEED_DATA}`, feed, s.resources.data >= FEED_DATA),
+        actionTile("✨ 進化", CR.canEvolve(c) ? "条件達成！" : `Lv.${c.evolveLevel}で可能`, doEvolve, CR.canEvolve(c), "evolve"),
+        actionTile("💤 休息", "エネルギー全回復", () => { S.restEnergy(); S.save(); go("raise"); }, true),
+      ]),
+      el("p", { class: "muted" }, "進化条件：" + c.evolveNote),
+    ])));
+  };
+  function actionTile(title, sub, onClick, enabled, cls) {
+    return el("button", { class: "action-tile " + (cls || "") + (enabled ? "" : " disabled"), onClick: enabled ? onClick : () => {} }, [
+      el("b", {}, title), el("small", {}, sub),
+    ]);
+  }
+  function handleLevelEvents(evs) {
+    evs.forEach((e) => { if (e.type === "levelup") toast("レベルアップ！ Lv." + e.level, "good"); if (e.type === "canEvolve") toast("進化可能になった！", "born"); });
+  }
+  async function evolveAnimation(beforeName, c) {
+    const canvas = el("canvas", { width: 200, height: 200, class: "reveal-canvas" });
+    const nameEl = el("h1", { class: "reveal-name" }, beforeName);
+    const stage = el("div", { class: "reveal-stage born" }, [el("div", { class: "reveal-fx evolve" }), canvas, el("p", { class: "reveal-status" }, "覚醒進化…！"), nameEl]);
+    render(el("div", { class: "screen reveal" }, [el("div", { class: "reveal-wrap" }, stage)]));
+    CGC.sprite.render(canvas, c, { scale: 8 });
+    await U.sleep(1400);
+    await typeText(nameEl, c.name, 60);
+    toast(c.name + " へ進化した！", "born");
+    stage.appendChild(el("div", { class: "row center" }, [btn("育成に戻る", () => go("raise"), "primary big"), btn("拠点へ", () => go("hub"), "ghost")]));
+  }
+
+  // ============ 図鑑 ============
+  screens.dex = function () {
+    const s = S.get();
+    const list = s.creatures;
+    const grid = el("div", { class: "dex-grid" }, list.length ? list.map((c) =>
+      el("div", { class: "dex-card " + (c.id === s.activeId ? "active" : ""), onClick: () => go("creature", { id: c.id }) }, [
+        spriteFrame(c, 84),
+        el("div", { class: "dex-meta" }, [
+          el("b", {}, c.name), el("div", { class: "hero-type small" }, [badge(c.element), rarityTag(c.rarity)]),
+          el("small", {}, "Lv." + c.level + "　" + c.type),
+        ]),
+        c.id === s.activeId ? el("span", { class: "active-flag" }, "相棒") : null,
+      ])
+    ) : el("p", { class: "muted" }, "まだ1体も生み出していません。研究所へ！"));
+
+    render(screen("図鑑 — My Creatures", el("div", { class: "dex" }, [
+      el("p", { class: "dex-tag" }, "図鑑を“埋める”のではなく、“作る”。あなたが生み出した " + list.length + " 体の記録。"),
+      grid,
+      el("div", { class: "row" }, [btn("＋ 新しく生成する", () => go("lab"), "primary")]),
+    ])));
+  };
+
+  screens.creature = function (params) {
+    const c = S.getCreature(params.id);
+    if (!c) { go("dex"); return; }
+    const s = S.get();
+    render(screen(c.name, el("div", { class: "creature-detail" }, [
+      el("div", { class: "cd-main" }, [
+        spriteFrame(c, 176, "big"),
+        el("div", { class: "cd-info" }, [
+          el("div", { class: "hero-name" }, [el("h2", {}, c.name), rarityTag(c.rarity)]),
+          el("div", { class: "hero-type" }, [badge(c.element), c.element2 ? badge(c.element2) : null, el("span", { class: "type-txt" }, c.type)]),
+          el("p", {}, `Lv.${c.level}　${c.personality}　stage${c.stage}`),
+          creatureStats(c),
+        ]),
+      ]),
+      el("p", { class: "cd-desc" }, c.description),
+      el("blockquote", { class: "cd-dex" }, "「" + c.dexText + "」　鳴き声：" + c.cry),
+      el("h3", {}, "スキル"),
+      el("div", { class: "reveal-skills" }, c.skills.map((sk) => el("span", { class: "skill-pill" }, [badge(sk.element), sk.name, sk.kind === "buff" ? el("i", {}, "補助") : el("i", {}, "威力" + sk.power)]))),
+      el("p", { class: "muted small" }, "起源：" + c.origin + "　誕生：" + new Date(c.bornAt).toLocaleString()),
+      el("div", { class: "row" }, [
+        c.id === s.activeId ? el("span", { class: "muted" }, "現在の相棒") : btn("相棒にする", () => { S.setActive(c.id); S.save(); toast(c.name + " を相棒にした"); go("dex"); }, "primary"),
+        btn("育成へ", () => { S.setActive(c.id); S.save(); go("raise"); }, "ghost"),
+      ]),
+    ]), { back: "dex" }));
+  };
+
+  // ============ 大会 ============
+  screens.tournament = function (params) {
+    const active = S.active();
+    if (!active) { toast("クリーチャーがいません", "warn"); go("lab"); return; }
+    const opps = (params && params.opps) || CGC.tournament.opponents();
+    const board = CGC.tournament.board();
+
+    const resultBox = el("div", {}, params && params.fightResult ? renderFightResult(params.fightResult) : null);
+    const oppList = el("div", { class: "opp-list" }, opps.map((o) =>
+      el("div", { class: "opp-card" }, [
+        spriteFrame(o.creature, 80),
+        el("div", {}, [el("b", {}, o.creature.name + " Lv." + o.creature.level), el("div", { class: "hero-type small" }, [badge(o.creature.element), rarityTag(o.creature.rarity)]), el("small", {}, "トレーナー：" + o.trainer + "　報酬★" + o.reward)]),
+        btn("挑戦", () => { const r = CGC.tournament.fight(o); go("tournament", { fightResult: Object.assign(r, { opp: o }), opps }); }, "primary"),
+      ])
+    ));
+    const rank = el("ol", { class: "leaderboard" }, board.slice(0, 8).map((e) =>
+      el("li", { class: e.isPlayer ? "me" : "" }, [el("span", {}, e.name), el("b", {}, "★" + e.points)])
+    ));
+
+    render(screen("大会 — ランキング", el("div", { class: "tournament" }, [
+      resultBox,
+      el("div", { class: "tour-cols" }, [
+        el("div", {}, [el("h3", {}, "挑戦者（あなたのLv帯）"), oppList, btn("相手を入れ替える", () => go("tournament"), "ghost small")]),
+        el("div", {}, [el("h3", {}, "世界ランキング"), rank]),
+      ]),
+    ])));
+  };
+  function renderFightResult(r) {
+    if (r.error) return el("div", { class: "result-card warn" }, "先にクリーチャーが必要です");
+    return el("div", { class: "result-card " + (r.win ? "good" : "warn") }, [
+      el("h3", {}, r.win ? "🏆 " + r.opp.trainer + " に勝利！" : "敗北… " + r.opp.trainer + " に及ばず"),
+      el("p", {}, `ランクポイント +${r.points}` + (r.win ? `　EXP +${r.xp}　データ +${r.data}` : "") + (r.levelups ? `　Lv+${r.levelups}` : "")),
+      r.canEvolve ? el("p", { class: "evolve-note" }, "！ 進化可能になった（育成へ）") : null,
+    ]);
+  }
+
+  // ============ 設定 ============
+  screens.settings = function () {
+    const s = S.get();
+    const nameI = el("input", { class: "hint-input", type: "text", value: s.player.name, maxlength: 16 });
+    const provSel = el("select", { class: "sel" }, [
+      el("option", { value: "mock" }, "オフライン生成（Mock・無料・キー不要）"),
+      el("option", { value: "gemini" }, "Gemini API（無料枠・要APIキー）"),
+    ]);
+    provSel.value = s.settings.provider;
+    const keyI = el("input", { class: "hint-input", type: "password", value: s.settings.apiKey, placeholder: "Gemini APIキー（ブラウザ内のみに保存）" });
+    const modelI = el("input", { class: "hint-input", type: "text", value: s.settings.model, placeholder: "モデル名（例: gemini-1.5-flash）" });
+
+    function saveSettings() {
+      s.player.name = nameI.value.trim() || "研究員";
+      s.settings.provider = provSel.value;
+      s.settings.apiKey = keyI.value.trim();
+      s.settings.model = modelI.value.trim() || "gemini-1.5-flash";
+      S.save(); toast("設定を保存しました", "good"); go("hub");
+    }
+
+    render(screen("設定", el("div", { class: "settings" }, [
+      el("section", {}, [el("h3", {}, "プレイヤー"), label("研究員名", nameI)]),
+      el("section", {}, [
+        el("h3", {}, "AIエンジン（差し替え可能）"),
+        el("p", { class: "muted" }, "デフォルトはオフライン生成。Gemini無料枠を使う場合はキーを設定。将来 OpenAI / Claude 等にも拡張可能な設計。"),
+        label("プロバイダ", provSel), label("APIキー", keyI), label("モデル", modelI),
+        el("p", { class: "muted small" }, "※ APIキーはこの端末のブラウザ内(localStorage)にのみ保存され、サーバーには送信しません。CSP制限のある環境ではブラウザから直接APIを呼べない場合があります。"),
+      ]),
+      el("section", {}, [
+        el("h3", {}, "データ"),
+        el("div", { class: "row" }, [
+          btn("設定を保存", saveSettings, "primary"),
+          btn("セーブを初期化", () => { if (confirm("全データを削除して最初から始めますか？")) { S.reset(); go("title"); } }, "danger"),
+        ]),
+      ]),
+      el("section", {}, [el("h3", {}, "統計"), el("p", { class: "muted" }, `生成${s.stats.generated}体・戦闘勝利${s.stats.battlesWon}・探索${s.stats.explores}回`)]),
+    ])));
+  };
+  function label(text, input) { return el("label", { class: "field" }, [el("span", {}, text), input]); }
+
+  return { init, go, screens, toast };
+})();
+
+
+/* ===== js/main.js ===== */
+// CGC.game / bootstrap — 起動とゲーム進行の入口
+window.CGC = window.CGC || {};
+CGC.game = (function () {
+  "use strict";
+  const S = CGC.state;
+
+  // 新規プロジェクト：初期化してスターター配布
+  function newProject() {
+    const s = S.reset();
+    const cfg = CGC.config || {};
+    s.settings.provider = cfg.defaultProvider || "mock";
+    s.settings.model = cfg.defaultModel || "gemini-1.5-flash";
+    (cfg.starterKeys || []).forEach((k) => S.addKey(k, 1));
+    s.resources.data = Math.max(s.resources.data, 60);
+    s.resources.energy = s.resources.energyMax;
+    s.flags.seededStart = true;
+    S.save();
+    return s;
+  }
+
+  function boot() {
+    const root = document.getElementById("app");
+    CGC.ui.init(root);
+    const s = S.get();
+    // セーブがあり、かつクリーチャーがいれば拠点へ。無ければタイトル。
+    if (s.creatures.length > 0) CGC.ui.go("hub");
+    else CGC.ui.go("title");
+  }
+
+  return { newProject, boot };
+})();
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", CGC.game.boot);
+else CGC.game.boot();
+
+</script>
+</body>
+</html>
