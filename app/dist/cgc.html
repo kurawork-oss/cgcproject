@@ -485,20 +485,20 @@ CGC.pixel = (function () {
 
 
 /* ===== js/sprites.js ===== */
-// CGC.sprites — キャラ/オブジェクトのドット絵（32x32仮想グリッド、rect構成、パレット差し替え）
+// CGC.sprites — キャラ/オブジェクトのドット絵 v2（40x40グリッド・陰影/装甲・パレット差し替え）
 window.CGC = window.CGC || {};
 CGC.sprites = (function () {
   "use strict";
-  const CELL = 32;
+  const CELL = 40;
   function R(ctx, ox, oy, s, x, y, w, h, col) { if (!col) return; ctx.fillStyle = col; ctx.fillRect(ox + x * s, oy + y * s, w * s, h * s); }
 
   const HERO = {
-    helmet: "#e6bf42", helmetSh: "#a07c22", plume: "#e0483a", skin: "#f2c79a", skinSh: "#d79a6e",
-    eye: "#14151d", tunic: "#2f6fd6", tunicSh: "#1c4b9c", belt: "#7a4a24", cape: "#cf3b3b", capeSh: "#a02f2f",
-    pants: "#3a3f4b", boot: "#5a3a1c",
+    helmet: "#e6bf42", helmetLt: "#f4d968", helmetSh: "#a07c22", plume: "#e0483a",
+    skin: "#f2c79a", skinSh: "#d79a6e", eye: "#14151d",
+    tunic: "#2f6fd6", tunicLt: "#4a8ae6", tunicSh: "#1c4b9c", belt: "#7a4a24", buckle: "#e6bf42",
+    cape: "#cf3b3b", capeSh: "#9c2c2c", pants: "#3a3f4b", boot: "#5a3a1c", outline: "#14151d",
   };
 
-  // 左向きはオフスクリーンに描いてから反転転写（背景を巻き込まない）
   let _buf, _bx;
   function flipDraw(ctx, ox, oy, s, paintFn) {
     const size = CELL * s;
@@ -509,77 +509,69 @@ CGC.sprites = (function () {
     ctx.save(); ctx.translate(ox + size, oy); ctx.scale(-1, 1); ctx.drawImage(_buf, 0, 0); ctx.restore();
   }
 
-  function drawHero(ctx, ox, oy, s, dir, frame, palOverride) {
-    if (dir === "left") { flipDraw(ctx, ox, oy, s, (c, x, y) => paintHero(c, x, y, s, "right", frame, palOverride)); return; }
-    paintHero(ctx, ox, oy, s, dir, frame, palOverride);
+  function drawHero(ctx, ox, oy, s, dir, frame, pal) {
+    if (dir === "left") { flipDraw(ctx, ox, oy, s, (c, x, y) => paintHero(c, x, y, s, "right", frame, pal)); return; }
+    paintHero(ctx, ox, oy, s, dir, frame, pal);
   }
-  function paintHero(ctx, ox, oy, s, d, frame, palOverride) {
-    const p = Object.assign({}, HERO, palOverride);
-    R(ctx, ox, oy, s, 8, 30, 16, 2, "rgba(0,0,0,.18)"); // 影
+  function paintHero(ctx, ox, oy, s, d, frame, palO) {
+    const p = Object.assign({}, HERO, palO);
+    R(ctx, ox, oy, s, 11, 37, 18, 3, "rgba(0,0,0,.2)");
     // 兜
-    R(ctx, ox, oy, s, 14, 0, 4, 2, p.plume);
-    R(ctx, ox, oy, s, 10, 2, 12, 2, p.helmet);
-    R(ctx, ox, oy, s, 8, 4, 16, 4, p.helmet);
-    R(ctx, ox, oy, s, 8, 7, 16, 2, p.helmetSh);
+    R(ctx, ox, oy, s, 17, 0, 5, 3, p.plume);
+    R(ctx, ox, oy, s, 12, 3, 16, 3, p.helmet);
+    R(ctx, ox, oy, s, 10, 6, 20, 4, p.helmet);
+    R(ctx, ox, oy, s, 12, 4, 7, 2, p.helmetLt);
+    R(ctx, ox, oy, s, 9, 10, 22, 2, p.helmetSh);
     // 頭
-    if (d === "up") { R(ctx, ox, oy, s, 8, 9, 16, 6, p.helmet); R(ctx, ox, oy, s, 8, 13, 16, 2, p.helmetSh); }
+    if (d === "up") { R(ctx, ox, oy, s, 10, 10, 20, 9, p.helmet); R(ctx, ox, oy, s, 10, 17, 20, 2, p.helmetSh); }
     else {
-      R(ctx, ox, oy, s, 9, 9, 14, 6, p.skin); R(ctx, ox, oy, s, 9, 14, 14, 1, p.skinSh);
-      if (d === "down") { R(ctx, ox, oy, s, 12, 11, 2, 2, p.eye); R(ctx, ox, oy, s, 18, 11, 2, 2, p.eye); R(ctx, ox, oy, s, 15, 13, 2, 1, p.skinSh); }
-      else { R(ctx, ox, oy, s, 18, 11, 2, 2, p.eye); }
+      R(ctx, ox, oy, s, 11, 11, 18, 8, p.skin); R(ctx, ox, oy, s, 11, 18, 18, 1, p.skinSh);
+      if (d === "down") { R(ctx, ox, oy, s, 14, 13, 3, 3, p.eye); R(ctx, ox, oy, s, 23, 13, 3, 3, p.eye); R(ctx, ox, oy, s, 19, 15, 2, 3, p.skinSh); R(ctx, ox, oy, s, 17, 18, 6, 1, p.skinSh); }
+      else { R(ctx, ox, oy, s, 23, 13, 3, 3, p.eye); R(ctx, ox, oy, s, 27, 15, 2, 2, p.skinSh); }
     }
-    // 胴（マント/チュニック）
-    if (d === "up") { R(ctx, ox, oy, s, 7, 15, 18, 12, p.cape); R(ctx, ox, oy, s, 15, 15, 2, 12, p.capeSh); }
+    R(ctx, ox, oy, s, 16, 19, 8, 2, p.skin); // 首
+    // 胴
+    if (d === "up") { R(ctx, ox, oy, s, 9, 20, 22, 15, p.cape); R(ctx, ox, oy, s, 19, 20, 2, 15, p.capeSh); R(ctx, ox, oy, s, 9, 20, 22, 2, p.capeSh); }
     else {
-      if (d === "right") R(ctx, ox, oy, s, 6, 15, 3, 10, p.cape);
-      R(ctx, ox, oy, s, 8, 15, 16, 10, p.tunic);
-      R(ctx, ox, oy, s, 15, 15, 2, 8, p.tunicSh);
-      R(ctx, ox, oy, s, 8, 22, 16, 2, p.belt);
+      if (d === "right") R(ctx, ox, oy, s, 7, 20, 4, 13, p.cape);
+      R(ctx, ox, oy, s, 10, 20, 20, 13, p.tunic);
+      R(ctx, ox, oy, s, 10, 20, 20, 2, p.tunicLt);
+      R(ctx, ox, oy, s, 19, 22, 2, 9, p.tunicSh);
+      R(ctx, ox, oy, s, 7, 21, 4, 5, p.tunicSh); R(ctx, ox, oy, s, 29, 21, 4, 5, p.tunicSh); // 肩当て
+      R(ctx, ox, oy, s, 10, 30, 20, 3, p.belt); R(ctx, ox, oy, s, 18, 30, 4, 3, p.buckle);
     }
     // 腕
-    if (d === "down") { R(ctx, ox, oy, s, 6, 16, 3, 7, p.skin); R(ctx, ox, oy, s, 23, 16, 3, 7, p.skin); }
-    else if (d === "up") { R(ctx, ox, oy, s, 6, 16, 3, 7, p.capeSh); R(ctx, ox, oy, s, 23, 16, 3, 7, p.capeSh); }
-    else { R(ctx, ox, oy, s, 21, 17, 4, 7, p.skin); }
+    if (d === "down") { R(ctx, ox, oy, s, 6, 22, 4, 9, p.skin); R(ctx, ox, oy, s, 30, 22, 4, 9, p.skin); R(ctx, ox, oy, s, 6, 29, 4, 2, p.skinSh); R(ctx, ox, oy, s, 30, 29, 4, 2, p.skinSh); }
+    else if (d === "up") { R(ctx, ox, oy, s, 6, 22, 4, 9, p.capeSh); R(ctx, ox, oy, s, 30, 22, 4, 9, p.capeSh); }
+    else { R(ctx, ox, oy, s, 28, 22, 5, 9, p.skin); R(ctx, ox, oy, s, 28, 29, 5, 2, p.skinSh); }
     // 脚（歩行）
     const a = frame ? 2 : 0, b = frame ? 0 : 2;
-    R(ctx, ox, oy, s, 9, 25, 5, 4 + a, p.pants);
-    R(ctx, ox, oy, s, 18, 25, 5, 4 + b, p.pants);
-    R(ctx, ox, oy, s, 9, 29 + a, 5, 2, p.boot);
-    R(ctx, ox, oy, s, 18, 29 + b, 5, 2, p.boot);
+    R(ctx, ox, oy, s, 12, 33, 6, 4 + a, p.pants); R(ctx, ox, oy, s, 22, 33, 6, 4 + b, p.pants);
+    R(ctx, ox, oy, s, 12, 37 + a, 6, 3, p.boot); R(ctx, ox, oy, s, 22, 37 + b, 6, 3, p.boot);
   }
 
-  const NPC = { robe: "#3aa657", robeSh: "#2b7d41", skin: "#f2c79a", skinSh: "#d79a6e", hair: "#5a3a1c", eye: "#14151d", hat: null };
-  function drawNpc(ctx, ox, oy, s, dir, frame, palOverride) {
-    if (dir === "left") { flipDraw(ctx, ox, oy, s, (c, x, y) => paintNpc(c, x, y, s, "right", frame, palOverride)); return; }
-    paintNpc(ctx, ox, oy, s, dir, frame, palOverride);
+  const NPC = { robe: "#3aa657", robeLt: "#57c274", robeSh: "#2b7d41", skin: "#f2c79a", skinSh: "#d79a6e", hair: "#5a3a1c", eye: "#14151d", hat: null };
+  function drawNpc(ctx, ox, oy, s, dir, frame, pal) {
+    if (dir === "left") { flipDraw(ctx, ox, oy, s, (c, x, y) => paintNpc(c, x, y, s, "right", frame, pal)); return; }
+    paintNpc(ctx, ox, oy, s, dir, frame, pal);
   }
-  function paintNpc(ctx, ox, oy, s, d, frame, palOverride) {
-    const p = Object.assign({}, NPC, palOverride);
-    R(ctx, ox, oy, s, 8, 30, 16, 2, "rgba(0,0,0,.18)");
-    if (p.hat) { R(ctx, ox, oy, s, 9, 2, 14, 4, p.hat); R(ctx, ox, oy, s, 6, 6, 20, 2, p.hat); }
-    else { R(ctx, ox, oy, s, 8, 3, 16, 4, p.hair); R(ctx, ox, oy, s, 7, 5, 18, 2, p.hair); }
-    if (d === "up") { R(ctx, ox, oy, s, 8, 7, 16, 6, p.hair); }
+  function paintNpc(ctx, ox, oy, s, d, frame, palO) {
+    const p = Object.assign({}, NPC, palO);
+    R(ctx, ox, oy, s, 11, 37, 18, 3, "rgba(0,0,0,.2)");
+    if (p.hat) { R(ctx, ox, oy, s, 12, 2, 16, 5, p.hat); R(ctx, ox, oy, s, 8, 7, 24, 2, p.hat); }
+    else { R(ctx, ox, oy, s, 11, 3, 18, 5, p.hair); R(ctx, ox, oy, s, 9, 7, 22, 2, p.hair); }
+    if (d === "up") { R(ctx, ox, oy, s, 11, 9, 18, 8, p.hair); }
     else {
-      R(ctx, ox, oy, s, 9, 7, 14, 7, p.skin); R(ctx, ox, oy, s, 9, 13, 14, 1, p.skinSh);
-      if (d === "down") { R(ctx, ox, oy, s, 12, 9, 2, 2, p.eye); R(ctx, ox, oy, s, 18, 9, 2, 2, p.eye); }
-      else { R(ctx, ox, oy, s, 18, 9, 2, 2, p.eye); }
+      R(ctx, ox, oy, s, 11, 9, 18, 9, p.skin); R(ctx, ox, oy, s, 11, 17, 18, 1, p.skinSh);
+      if (d === "down") { R(ctx, ox, oy, s, 15, 12, 3, 3, p.eye); R(ctx, ox, oy, s, 23, 12, 3, 3, p.eye); }
+      else { R(ctx, ox, oy, s, 23, 12, 3, 3, p.eye); }
     }
-    R(ctx, ox, oy, s, 7, 14, 18, 13, p.robe);
-    R(ctx, ox, oy, s, 7, 14, 3, 13, p.robeSh);
-    R(ctx, ox, oy, s, 7, 25, 18, 2, p.robeSh);
+    R(ctx, ox, oy, s, 9, 18, 22, 17, p.robe);
+    R(ctx, ox, oy, s, 9, 18, 4, 17, p.robeSh);
+    R(ctx, ox, oy, s, 9, 18, 22, 2, p.robeLt);
+    R(ctx, ox, oy, s, 9, 33, 22, 2, p.robeSh);
     const a = frame ? 1 : 0;
-    R(ctx, ox, oy, s, 9, 27, 6, 3 + a, p.robe); R(ctx, ox, oy, s, 17, 27, 6, 4 - a, p.robe);
-  }
-
-  function mirrorCell(ctx, ox, oy, s) {
-    const size = CELL * s;
-    const img = ctx.getImageData(ox, oy, size, size);
-    ctx.putImageData(flipImageData(img), ox, oy);
-  }
-  function flipImageData(img) {
-    const { width: w, height: h, data } = img; const out = new ImageData(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const si = (y * w + x) * 4, di = (y * w + (w - 1 - x)) * 4; out.data[di] = data[si]; out.data[di + 1] = data[si + 1]; out.data[di + 2] = data[si + 2]; out.data[di + 3] = data[si + 3]; }
-    return out;
+    R(ctx, ox, oy, s, 11, 35, 8, 3 + a, p.robe); R(ctx, ox, oy, s, 21, 35, 8, 4 - a, p.robe);
   }
 
   function makeCanvas(kind, dir, frame, scale, pal) {
@@ -591,15 +583,15 @@ CGC.sprites = (function () {
   }
 
   const PRESETS = {
-    villager: { robe: "#3aa657", robeSh: "#2b7d41", hair: "#5a3a1c" },
-    villager2: { robe: "#c56b3a", robeSh: "#9a4f28", hair: "#2b2b2b" },
-    scientist: { robe: "#e6ebf2", robeSh: "#b9c2d0", hair: "#3a3f4b" },
-    elder: { robe: "#7a4fb0", robeSh: "#5a3888", hair: "#d8d8d8" },
-    guard: { robe: "#8a94a6", robeSh: "#5f6a78", hair: "#3a2a18", hat: "#8a94a6" },
-    girl: { robe: "#e06aa0", robeSh: "#b04a7c", hair: "#8a5a2a" },
+    villager: { robe: "#3aa657", robeLt: "#57c274", robeSh: "#2b7d41", hair: "#5a3a1c" },
+    villager2: { robe: "#c56b3a", robeLt: "#dd8a55", robeSh: "#9a4f28", hair: "#2b2b2b" },
+    scientist: { robe: "#e6ebf2", robeLt: "#ffffff", robeSh: "#b9c2d0", hair: "#3a3f4b" },
+    elder: { robe: "#7a4fb0", robeLt: "#9a6fd0", robeSh: "#5a3888", hair: "#d8d8d8" },
+    guard: { robe: "#8a94a6", robeLt: "#a6b0c0", robeSh: "#5f6a78", hair: "#3a2a18", hat: "#8a94a6" },
+    girl: { robe: "#e06aa0", robeLt: "#f28abb", robeSh: "#b04a7c", hair: "#8a5a2a" },
   };
 
-  return { CELL, drawHero, drawNpc, makeCanvas, mirrorCell, PRESETS };
+  return { CELL, drawHero, drawNpc, makeCanvas, PRESETS };
 })();
 
 
@@ -804,174 +796,193 @@ CGC.tiles = (function () {
 
 
 /* ===== js/sprite.js ===== */
-// CGC.sprite — クリーチャーの手続きドット絵（形態ベースの体型＋陰影、左右対称）
-// seedから決定論的に「世界に一体」を生成。形態(form)で頭/胴/脚/角/翼/ヒレ等を作り分ける。
+// CGC.sprite — クリーチャーの手続きドット絵 v3（高解像度40グリッド・立体陰影・結晶/毛/装甲・発光目）
+// seedから決定論的に「世界に一体」を生成。形態(form)で体型、属性(element)で色と質感を作り分ける。
 window.CGC = window.CGC || {};
 CGC.sprite = (function () {
   "use strict";
   const U = CGC.util, D = CGC.data;
-  const G = 24; // 24x24 仮想グリッド
+  const G = 40; // 40x40 仮想グリッド（従来24から解像度アップ）
 
   function shade(hex, amt) {
     const n = parseInt(hex.slice(1), 16);
-    let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
-    r = U.clamp(r, 0, 255); g = U.clamp(g, 0, 255); b = U.clamp(b, 0, 255);
+    let r = U.clamp((n >> 16) + amt, 0, 255), g = U.clamp(((n >> 8) & 255) + amt, 0, 255), b = U.clamp((n & 255) + amt, 0, 255);
     return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
-  const mix = (a, b, t) => {
+  function mix(a, b, t) {
     const na = parseInt(a.slice(1), 16), nb = parseInt(b.slice(1), 16);
     const r = Math.round((na >> 16) * (1 - t) + (nb >> 16) * t);
     const g = Math.round(((na >> 8) & 255) * (1 - t) + ((nb >> 8) & 255) * t);
     const bl = Math.round((na & 255) * (1 - t) + (nb & 255) * t);
     return "#" + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
-  };
+  }
 
-  // 形態プロファイル
+  // 形態プロファイル（40グリッド基準）
   const FORM = {
-    Beast: { legs: 4, ears: 1, tail: 1, headR: 5, bodyRx: 7, bodyRy: 5 },
-    Avian: { legs: 2, wings: 1, beak: 1, headR: 4, bodyRx: 5, bodyRy: 6, tailfan: 1 },
-    Aquatic: { legs: 0, fins: 1, tailfin: 1, headR: 4, bodyRx: 6, bodyRy: 5, teardrop: 1 },
-    Insectoid: { legs: 6, antennae: 1, headR: 4, bodyRx: 5, bodyRy: 6, segment: 1 },
-    Reptile: { legs: 4, tail: 1, headR: 4, bodyRx: 8, bodyRy: 4, low: 1 },
-    Draconic: { legs: 4, wings: 1, horns: 1, tail: 1, headR: 5, bodyRx: 7, bodyRy: 6 },
-    Humanoid: { legs: 2, arms: 1, headR: 4, bodyRx: 4, bodyRy: 7, upright: 1 },
-    Machine: { legs: 2, antenna: 1, boxy: 1, headR: 4, bodyRx: 6, bodyRy: 6 },
-    Plant: { legs: 0, leaves: 1, headR: 4, bodyRx: 5, bodyRy: 6, bulb: 1 },
-    Amorphous: { legs: 0, blob: 1, headR: 0, bodyRx: 8, bodyRy: 7 },
-    Spirit: { legs: 0, wisp: 1, headR: 5, bodyRx: 5, bodyRy: 6 },
-    Crystal: { legs: 0, crystal: 1, headR: 0, bodyRx: 7, bodyRy: 8 },
+    Beast: { legs: 4, ears: 1, tail: 2, headR: 8, bodyRx: 12, bodyRy: 8, snout: 1, fur: 1 },
+    Avian: { legs: 2, wings: 1, beak: 1, headR: 7, bodyRx: 8, bodyRy: 10, tailfan: 1 },
+    Aquatic: { legs: 0, fins: 1, tailfin: 1, headR: 7, bodyRx: 10, bodyRy: 9, teardrop: 1 },
+    Insectoid: { legs: 6, antennae: 1, headR: 6, bodyRx: 8, bodyRy: 10, segment: 1 },
+    Reptile: { legs: 4, tail: 2, headR: 7, bodyRx: 13, bodyRy: 7, low: 1, snout: 1 },
+    Draconic: { legs: 4, wings: 1, horns: 1, tail: 2, headR: 8, bodyRx: 12, bodyRy: 10, snout: 1 },
+    Humanoid: { legs: 2, arms: 1, headR: 6, bodyRx: 7, bodyRy: 12, upright: 1 },
+    Machine: { legs: 2, antenna: 1, boxy: 1, headR: 6, bodyRx: 10, bodyRy: 10, plates: 1 },
+    Plant: { legs: 0, leaves: 1, headR: 6, bodyRx: 8, bodyRy: 11, bulb: 1 },
+    Amorphous: { legs: 0, blob: 1, headR: 0, bodyRx: 13, bodyRy: 12 },
+    Spirit: { legs: 0, wisp: 1, headR: 8, bodyRx: 8, bodyRy: 10 },
+    Crystal: { legs: 0, crystal: 2, headR: 0, bodyRx: 11, bodyRy: 13 },
   };
 
-  // 値: 0空 1胴 2腹(明) 3翼/ヒレ(副色) 4角/牙(骨) 5脚
+  // 値: 0空 1胴 2腹 3翼/ヒレ/葉(accent) 4角/牙(bone) 5脚
   function buildMask(creature) {
-    const rand = U.rng(creature.spriteSeed >>> 0);
+    const rand = U.rng((creature.spriteSeed >>> 0) ^ 0x51ed);
     const f = FORM[creature.form] || FORM.Beast;
     const mask = new Int8Array(G * G);
-    const cx = 11.5;
-    const scaleV = 0.9 + rand() * 0.25;
-    const bodyRx = Math.round(f.bodyRx * scaleV);
-    const bodyRy = Math.round(f.bodyRy * scaleV);
-    const bodyCy = f.low ? 15 : (f.upright ? 15 : 14);
+    const cx = 19.5;
+    const sv = 0.92 + rand() * 0.2;
+    const bRx = Math.round(f.bodyRx * sv), bRy = Math.round(f.bodyRy * sv);
+    const bodyCy = f.low ? 25 : 23;
     const set = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < G && y >= 0 && y < G) mask[y * G + x] = v; };
     const setSym = (x, y, v) => { set(cx - 0.5 - x, y, v); set(cx + 0.5 + x, y, v); };
-    function ellipse(ccx, ccy, rx, ry, v, only) {
-      for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
-        if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) { const gx = Math.round(ccx + x), gy = Math.round(ccy + y); if (gx >= 0 && gx < G && gy >= 0 && gy < G) { if (!only || mask[gy * G + gx] === 0) mask[gy * G + gx] = v; } }
-      }
-    }
-    function roundRect(ccx, ccy, rx, ry, v) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { if (Math.abs(x) === rx && Math.abs(y) === ry) continue; set(ccx + x, ccy + y, v); } }
+    function ellipse(ccx, ccy, rx, ry, v, only) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) { const gx = Math.round(ccx + x), gy = Math.round(ccy + y); if (gx >= 0 && gx < G && gy >= 0 && gy < G && (!only || mask[gy * G + gx] === 0)) mask[gy * G + gx] = v; } }
+    function diamond(r, ccy) { for (let y = -r; y <= r; y++) { const w = r - Math.abs(y); for (let x = -w; x <= w; x++) set(cx + x, ccy + y, 1); } }
+    function rrect(ccx, ccy, rx, ry, v) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { if (Math.abs(x) >= rx - 1 && Math.abs(y) >= ry - 1) continue; set(ccx + x, ccy + y, v); } }
 
     // 胴
-    if (f.boxy) roundRect(cx, bodyCy, bodyRx, bodyRy, 1);
-    else if (f.crystal) diamond(bodyRx, bodyCy);
-    else ellipse(cx, bodyCy - (f.teardrop ? 1 : 0), bodyRx, bodyRy, 1);
-    if (f.teardrop) ellipse(cx, bodyCy - bodyRy, Math.round(bodyRx * 0.5), Math.round(bodyRy * 0.5), 1);
-
-    function diamond(r, ccy) { for (let y = -r; y <= r; y++) { const w = r - Math.abs(y); for (let x = -w; x <= w; x++) set(cx + x, ccy + y, 1); } }
+    if (f.boxy) rrect(cx, bodyCy, bRx, bRy, 1);
+    else if (f.crystal) diamond(bRx, bodyCy);
+    else ellipse(cx, bodyCy - (f.teardrop ? 2 : 0), bRx, bRy, 1);
+    if (f.teardrop) ellipse(cx, bodyCy - bRy, Math.round(bRx * 0.55), Math.round(bRy * 0.55), 1);
 
     // 頭
-    let headCy = bodyCy - bodyRy - (f.headR ? f.headR - 2 : 0);
-    if (f.headR) { ellipse(cx, headCy, f.headR, f.headR, 1); }
-    else { headCy = bodyCy - Math.round(bodyRy * 0.6); }
+    let headCy = bodyCy - bRy - (f.headR ? f.headR - 3 : 0);
+    let headCx = cx;
+    if (f.headR) {
+      if (f.snout) { headCx = cx - Math.round(bRx * 0.35); ellipse(headCx, headCy, f.headR, f.headR - 1, 1); ellipse(headCx - f.headR + 1, headCy + 1, Math.round(f.headR * 0.5), Math.round(f.headR * 0.42), 1); }
+      else ellipse(headCx, headCy, f.headR, f.headR, 1);
+    } else headCy = bodyCy - Math.round(bRy * 0.6);
 
     // 脚
     if (f.legs) {
-      const legY = bodyCy + bodyRy - 1;
-      const spread = f.legs >= 4 ? [bodyRx - 1, 2] : [Math.round(bodyRx * 0.5)];
-      const positions = f.legs >= 6 ? [bodyRx - 1, Math.round(bodyRx * 0.4), 1] : (f.legs >= 4 ? [bodyRx - 1, 2] : [Math.round(bodyRx * 0.55)]);
-      positions.forEach((dx) => { for (let y = 0; y < 3; y++) { setSym(dx, legY + y, 5); } });
+      const legY = bodyCy + bRy - 2, legH = f.low ? 6 : 8;
+      const pos = f.legs >= 6 ? [bRx - 2, Math.round(bRx * 0.45), 2] : (f.legs >= 4 ? [bRx - 2, Math.round(bRx * 0.35)] : [Math.round(bRx * 0.5)]);
+      pos.forEach((dx) => { for (let y = 0; y < legH; y++) { const wob = y > legH - 3 ? 1 : 0; for (let w = 0; w <= wob; w++) setSym(dx + w, legY + y, 5); } });
     }
     // 尾
-    if (f.tail) { for (let i = 0; i < 5; i++) set(cx + bodyRx - 1 + i * 0.6, bodyCy + i * 0.4, 1); }
-    if (f.tailfin) { for (let y = -3; y <= 3; y++) { const w = 3 - Math.abs(y); for (let x = 0; x <= w; x++) set(cx + bodyRx - 1 + x, bodyCy + y, 3); } }
-    if (f.tailfan) { for (let y = 0; y < 5; y++) setSym(y * 0.7, bodyCy + bodyRy - 1 + y, 3); }
-
+    if (f.tail) { const dir = 1; for (let i = 0; i < 10; i++) { const tw = Math.max(1, 4 - Math.floor(i / 3)); for (let w = -tw; w <= tw; w++) set(cx + (bRx - 2 + i * 0.55) * dir, bodyCy - 2 + i * 0.5 + w * 0.5, 1); } }
+    if (f.tailfin) for (let y = -5; y <= 5; y++) { const w = 5 - Math.abs(y); for (let x = 0; x <= w; x++) set(cx + bRx - 2 + x, bodyCy + y, 3); }
+    if (f.tailfan) for (let y = 0; y < 8; y++) setSym(y * 0.8, bodyCy + bRy - 2 + y, 3);
     // 翼
-    if (f.wings) { for (let y = 0; y < 6; y++) { const w = 5 - Math.floor(y * 0.7); for (let x = 0; x < w; x++) setSym(bodyRx + x, headCy + 2 + y, 3); } }
+    if (f.wings) for (let y = 0; y < 11; y++) { const w = 9 - Math.floor(y * 0.7); for (let x = 0; x < w; x++) setSym(bRx - 1 + x, headCy + 3 + y, 3); }
     // ヒレ
-    if (f.fins) { for (let y = 0; y < 4; y++) setSym(bodyRx - 1 + y * 0.5, bodyCy + y, 3); }
+    if (f.fins) for (let y = 0; y < 7; y++) setSym(bRx - 2 + y * 0.5, bodyCy + y - 2, 3);
     // 角
-    if (f.horns) { for (let y = 0; y < 4; y++) setSym(1 + y * 0.4, headCy - f.headR - y, 4); }
+    if (f.horns) for (let y = 0; y < 8; y++) setSym(2 + y * 0.5, headCy - f.headR - y, 4);
     // 耳
-    if (f.ears) { for (let y = 0; y < 3; y++) setSym(f.headR - 1 - y * 0.3, headCy - f.headR - y, 1); }
+    if (f.ears) for (let y = 0; y < 6; y++) setSym(f.headR - 2 - y * 0.3, headCy - f.headR + 1 - y, 1);
     // 触角
-    if (f.antennae) { for (let y = 0; y < 4; y++) setSym(1 + y * 0.5, headCy - f.headR - y, 4); }
-    // 葉（植物）
-    if (f.leaves) { for (let y = 0; y < 5; y++) setSym(y * 0.8, bodyCy - bodyRy - 1 - y, 3); }
-    // 触手/裾（不定形・霊）
-    if (f.wisp || f.blob) { for (let x = -bodyRx; x <= bodyRx; x++) { if ((x + 100) % 2 === 0) set(cx + x, bodyCy + bodyRy, 1); if (f.wisp && (x + 100) % 3 === 0) set(cx + x, bodyCy + bodyRy + 1, 1); } }
+    if (f.antennae) for (let y = 0; y < 8; y++) setSym(2 + y * 0.6, headCy - f.headR - y, 4);
+    // 葉
+    if (f.leaves) for (let y = 0; y < 9; y++) setSym(y * 0.9, bodyCy - bRy - 1 - y, 3);
+    // 触手/裾
+    if (f.wisp || f.blob) for (let x = -bRx; x <= bRx; x++) { if ((x + 100) % 3 === 0) { set(cx + x, bodyCy + bRy, 1); set(cx + x, bodyCy + bRy + 1, 1); } if (f.wisp && (x + 100) % 4 === 0) set(cx + x, bodyCy + bRy + 2, 1); }
 
-    // 腹（明色領域）
-    if (!f.crystal && !f.boxy) ellipse(cx, bodyCy + 1, Math.max(2, bodyRx - 3), Math.max(2, bodyRy - 2), 2, true);
+    // 腹（明色）
+    if (!f.crystal && !f.boxy && !f.blob) ellipse(cx, bodyCy + 2, Math.max(3, bRx - 5), Math.max(3, bRy - 3), 2, true);
 
-    return { mask, headCy, headR: f.headR || 4, bodyCy, bodyRx, f };
+    return { mask, headCx: Math.round(headCx), headCy: Math.round(headCy), headR: f.headR || 6, bodyCy, bRx, bRy, cx, f };
   }
 
   function render(canvas, creature, opts) {
     opts = opts || {};
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
+    const ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const scale = opts.scale || Math.max(1, Math.floor(Math.min(canvas.width, canvas.height) / G));
-    const ox = Math.floor((canvas.width - G * scale) / 2);
-    const oy = Math.floor((canvas.height - G * scale) / 2);
-
-    const info = buildMask(creature);
-    const mask = info.mask;
+    const ox = Math.floor((canvas.width - G * scale) / 2), oy = Math.floor((canvas.height - G * scale) / 2);
+    const info = buildMask(creature), mask = info.mask;
     const rand = U.rng((creature.spriteSeed ^ 0x9e3779b9) >>> 0);
+
     const el = D.ELEMENTS[creature.element] || D.ELEMENTS.Metal;
     const base = el.color;
-    const light = shade(base, 45), dark = shade(base, -50);
-    const outline = mix(base, "#0a0c12", 0.72);
-    const belly = mix(base, "#ffffff", 0.5);
-    const sec = creature.element2 && D.ELEMENTS[creature.element2] ? D.ELEMENTS[creature.element2].color : shade(base, -20);
+    const light = shade(base, 48), light2 = mix(shade(base, 70), "#ffffff", 0.25);
+    const dark = shade(base, -48), dark2 = shade(base, -85);
+    const outline = mix(base, "#04050a", 0.82);
+    const belly = mix(base, "#ffffff", 0.55);
+    const sec = creature.element2 && D.ELEMENTS[creature.element2] ? D.ELEMENTS[creature.element2].color : shade(base, 20);
+    const accent = mix(sec, "#ffffff", 0.15), accentTip = mix(accent, "#ffffff", 0.55);
     const bone = "#efe6cf";
 
-    const isBorder = (x, y) => {
-      if (!mask[y * G + x]) return false;
-      return !mask[(y - 1) * G + x] || !mask[(y + 1) * G + x] || !mask[y * G + x - 1] || !mask[y * G + x + 1] ||
-        x === 0 || y === 0 || x === G - 1 || y === G - 1;
-    };
-    function put(x, y, col) { ctx.fillStyle = col; ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale); }
+    // 範囲
+    let left = G, right = 0, top = G, bottom = 0;
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (mask[y * G + x] === 1 || mask[y * G + x] === 2) { if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bottom) bottom = y; }
+    const put = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale); };
+    const at = (x, y) => (x < 0 || y < 0 || x >= G || y >= G) ? 0 : mask[y * G + x];
 
-    for (let y = 1; y < G - 1; y++) {
-      for (let x = 1; x < G - 1; x++) {
-        const v = mask[y * G + x];
-        if (!v) continue;
-        if (isBorder(x, y)) { put(x, y, v === 3 ? mix(sec, "#0a0c12", 0.6) : v === 4 ? "#b9ac86" : outline); continue; }
-        let col;
-        if (v === 5) col = dark;                       // 脚
-        else if (v === 4) col = bone;                  // 角
-        else if (v === 3) col = rand() < 0.5 ? sec : shade(sec, 20); // 翼/ヒレ
-        else if (v === 2) col = rand() < 0.3 ? mix(belly, base, 0.3) : belly; // 腹
-        else {
-          const t = (y - (info.headCy - info.headR)) / (info.bodyCy + info.bodyRx); // 上明→下暗
-          col = mix(light, dark, U.clamp(t, 0, 1) * 0.9);
-          if (rand() < 0.10) col = shade(sec, 10);     // まだら
-        }
-        put(x, y, col);
+    // 外周アウトライン（シルエットの外側1px）
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+      if (at(x, y)) continue;
+      if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x - 1, y - 1) || at(x + 1, y - 1)) put(x, y, outline);
+    }
+    // 本体
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+      const v = mask[y * G + x]; if (!v) continue;
+      const rim = (!at(x, y - 1) || !at(x - 1, y)); // 上・左の縁 → リムライト
+      let col;
+      if (v === 3) col = rand() < 0.5 ? accent : shade(accent, -22);
+      else if (v === 4) col = bone;
+      else if (v === 5) { const ty = (y - top) / (bottom - top || 1); col = mix(dark, dark2, ty * 0.6); }
+      else {
+        const tx = (x - left) / (right - left || 1), ty = (y - top) / (bottom - top || 1);
+        let li = (1 - ty) * 0.55 + (1 - tx) * 0.45 + (rand() - 0.5) * 0.12;
+        li = U.clamp(li, 0, 1);
+        col = li > 0.82 ? light2 : li > 0.62 ? light : li > 0.4 ? base : li > 0.2 ? dark : dark2;
+        if (v === 2) col = mix(belly, base, ty * 0.4);
+        if (rand() < 0.06) col = shade(accent, 6); // まだら
       }
+      if (rim && v !== 5) col = v === 3 ? accentTip : mix(col, light2, 0.5);
+      put(x, y, col);
+    }
+
+    // 結晶（氷/雷/水/霊/光/鋼 or Crystal/Draconic or レジェンド）
+    const crystals = ["Ice", "Thunder", "Water", "Psychic", "Light", "Metal"].includes(creature.element) || ["Crystal", "Draconic"].includes(creature.form) || creature.rarity === "Legendary" || info.f.crystal;
+    if (crystals) {
+      const cols = [];
+      for (let x = left; x <= right; x++) { for (let y = top; y <= bottom; y++) { if (mask[y * G + x] === 1) { cols.push([x, y]); break; } } }
+      const n = 4 + ((rand() * 4) | 0);
+      for (let k = 0; k < n; k++) {
+        const [sx, sy] = cols[(rand() * cols.length) | 0] || [Math.round(info.cx), top];
+        const h = 3 + ((rand() * 5) | 0);
+        for (let i = 0; i < h; i++) { const w = Math.max(0, Math.round((h - i) * 0.4)); for (let dx = -w; dx <= w; dx++) put(sx + dx, sy - 1 - i, i >= h - 1 ? accentTip : accent); put(sx, sy - 1 - i, i >= h - 2 ? accentTip : mix(accent, "#ffffff", 0.15)); }
+        put(sx - 1, sy - 1, outline); put(sx + 1, sy - 1, outline);
+      }
+    } else if (info.f.fur) {
+      // 毛のトゲトゲ（背・尾の縁）
+      for (let x = left; x <= right; x += 2) { for (let y = top; y <= bottom; y++) { if (mask[y * G + x] === 1) { if (rand() < 0.6) { put(x, y - 1, rand() < 0.5 ? dark : base); if (rand() < 0.4) put(x, y - 2, dark); } break; } } }
+    }
+    if (info.f.plates) { // 機械のパネル線
+      for (let y = top + 3; y < bottom; y += 4) for (let x = left + 1; x < right; x++) if (mask[y * G + x] === 1) put(x, y, dark2);
     }
 
     // 目
+    const big = creature.rarity === "Legendary" ? 4 : creature.rarity === "Epic" ? 3 : 2;
     const eyeY = info.headCy - 1;
-    const big = creature.rarity === "Legendary" || creature.rarity === "Epic";
-    const es = big ? 2 : 1;
-    const eyeDx = Math.max(1, Math.round(info.headR * 0.5));
-    [-1, 1].forEach((s) => {
-      const ex = Math.round(11.5 + s * eyeDx - (s < 0 ? es - 1 : 0));
-      if (mask[eyeY * G + ex]) {
-        for (let j = 0; j < es + 1; j++) for (let i = 0; i < es; i++) put(ex + i, eyeY - 1 + j, "#f4f7ff");
-        put(ex + (s < 0 ? 0 : es - 1), eyeY, creature.rarity === "Legendary" ? light : "#12131a");
-      }
-    });
+    const dxs = info.f.snout ? [info.headR - 3] : [-1, 1];
+    const bases = info.f.snout ? [info.headCx] : [info.headCx];
+    if (info.headR) {
+      const positions = info.f.snout ? [[info.headCx + 1, eyeY]] : [[info.headCx - Math.max(2, info.headR - 3), eyeY], [info.headCx + Math.max(2, info.headR - 3), eyeY]];
+      positions.forEach(([ex, ey]) => {
+        for (let j = 0; j < big; j++) for (let i = 0; i < big; i++) put(ex + i - (big >> 1), ey + j - (big >> 1), "#0d0f16");
+        const pupil = creature.rarity === "Legendary" ? light2 : mix(base, "#ffffff", 0.7);
+        for (let j = 0; j < big - 1; j++) for (let i = 0; i < big - 1; i++) put(ex + i - (big >> 1), ey + j - (big >> 1), pupil);
+        put(ex - (big >> 1), ey - (big >> 1), "#ffffff");
+      });
+    }
     return canvas;
   }
 
   function makeCanvas(creature, size) {
     const c = document.createElement("canvas");
-    c.width = size; c.height = size;
-    c.className = "sprite-canvas";
+    c.width = size; c.height = size; c.className = "sprite-canvas";
     render(c, creature, { scale: Math.max(1, Math.floor(size / G)) });
     return c;
   }
@@ -1904,7 +1915,7 @@ CGC.menu = (function () {
   function creatureNode(c) {
     const badge = (e) => el("span", { class: "elem-badge", style: `--c:${(D.ELEMENTS[e] || {}).color || "#888"}` }, (D.ELEMENTS[e] || {}).jp || e);
     const frame = el("div", { class: "party-sprite" });
-    frame.appendChild(CGC.sprite.makeCanvas(c, 72));
+    frame.appendChild(CGC.sprite.makeCanvas(c, 120));
     return el("div", { class: "party-card" }, [
       frame,
       el("div", {}, [
@@ -1981,6 +1992,7 @@ CGC.field = (function () {
   "use strict";
   const Tiles = CGC.tiles, Maps = CGC.maps, Spr = CGC.sprites;
   const TS = 32, SCALE = 1, MOVE_MS = 150;
+  const CHAR_OX = (TS - 40) / 2, CHAR_OY = TS - 40; // 40pxキャラを足元合わせ（-4,-8）
   const DELTA = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
   let canvas, ctx, VIEW_W, VIEW_H;
@@ -2110,11 +2122,11 @@ CGC.field = (function () {
       const n = npcById[id]; if (!n.preset) continue;
       const dsx = Math.round(n.x * TS - camX), dsy = Math.round(n.y * TS - camY);
       if (dsx < -TS || dsy < -TS || dsx > W || dsy > H) continue;
-      Spr.drawNpc(ctx, dsx, dsy, SCALE, n.dir || "down", nf, Spr.PRESETS[n.preset] || {});
+      Spr.drawNpc(ctx, dsx + CHAR_OX, dsy + CHAR_OY, SCALE, n.dir || "down", nf, Spr.PRESETS[n.preset] || {});
     }
     // Player
     const pf = player.moving ? (player.step % 2) : 0;
-    Spr.drawHero(ctx, Math.round(player.px - camX), Math.round(player.py - camY), SCALE, player.dir, pf);
+    Spr.drawHero(ctx, Math.round(player.px - camX) + CHAR_OX, Math.round(player.py - camY) + CHAR_OY, SCALE, player.dir, pf);
 
     if (map.type === "dungeon") vignette(W, H);
   }
@@ -2160,7 +2172,7 @@ CGC.battle = (function () {
     scene = el("div", { class: "battle-scene" });
     enemyWrap = el("div", { class: "battle-enemies" });
     enemies.forEach((e) => {
-      const size = isBoss ? 176 : (enemies.length >= 3 ? 92 : 128);
+      const size = isBoss ? 200 : (enemies.length >= 3 ? 120 : 160);
       const f = el("div", { class: "enemy-sprite" }); f.appendChild(CGC.sprite.makeCanvas(e.ref, size));
       const spr = el("div", { class: "enemy-unit" + (isBoss ? " boss" : "") }, [f, el("div", { class: "enemy-name" }, e.name), hpbar(e)]);
       e._node = spr;

@@ -85,7 +85,7 @@ CGC.menu = (function () {
   function creatureNode(c) {
     const badge = (e) => el("span", { class: "elem-badge", style: `--c:${(D.ELEMENTS[e] || {}).color || "#888"}` }, (D.ELEMENTS[e] || {}).jp || e);
     const frame = el("div", { class: "party-sprite" });
-    frame.appendChild(CGC.sprite.makeCanvas(c, 72));
+    frame.appendChild(CGC.sprite.makeCanvas(c, 120));
     return el("div", { class: "party-card" }, [
       frame,
       el("div", {}, [

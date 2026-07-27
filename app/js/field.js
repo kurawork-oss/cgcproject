@@ -4,6 +4,7 @@ CGC.field = (function () {
   "use strict";
   const Tiles = CGC.tiles, Maps = CGC.maps, Spr = CGC.sprites;
   const TS = 32, SCALE = 1, MOVE_MS = 150;
+  const CHAR_OX = (TS - 40) / 2, CHAR_OY = TS - 40; // 40pxキャラを足元合わせ（-4,-8）
   const DELTA = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
   let canvas, ctx, VIEW_W, VIEW_H;
@@ -133,11 +134,11 @@ CGC.field = (function () {
       const n = npcById[id]; if (!n.preset) continue;
       const dsx = Math.round(n.x * TS - camX), dsy = Math.round(n.y * TS - camY);
       if (dsx < -TS || dsy < -TS || dsx > W || dsy > H) continue;
-      Spr.drawNpc(ctx, dsx, dsy, SCALE, n.dir || "down", nf, Spr.PRESETS[n.preset] || {});
+      Spr.drawNpc(ctx, dsx + CHAR_OX, dsy + CHAR_OY, SCALE, n.dir || "down", nf, Spr.PRESETS[n.preset] || {});
     }
     // Player
     const pf = player.moving ? (player.step % 2) : 0;
-    Spr.drawHero(ctx, Math.round(player.px - camX), Math.round(player.py - camY), SCALE, player.dir, pf);
+    Spr.drawHero(ctx, Math.round(player.px - camX) + CHAR_OX, Math.round(player.py - camY) + CHAR_OY, SCALE, player.dir, pf);
 
     if (map.type === "dungeon") vignette(W, H);
   }

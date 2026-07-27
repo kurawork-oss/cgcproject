@@ -28,7 +28,7 @@ CGC.battle = (function () {
     scene = el("div", { class: "battle-scene" });
     enemyWrap = el("div", { class: "battle-enemies" });
     enemies.forEach((e) => {
-      const size = isBoss ? 176 : (enemies.length >= 3 ? 92 : 128);
+      const size = isBoss ? 200 : (enemies.length >= 3 ? 120 : 160);
       const f = el("div", { class: "enemy-sprite" }); f.appendChild(CGC.sprite.makeCanvas(e.ref, size));
       const spr = el("div", { class: "enemy-unit" + (isBoss ? " boss" : "") }, [f, el("div", { class: "enemy-name" }, e.name), hpbar(e)]);
       e._node = spr;
