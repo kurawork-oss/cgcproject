@@ -111,42 +111,157 @@
 
 <script>
 // ===== CrystalWolf sprite renderer (inlined) =====
+// CrystalWolf v2 — 精緻化：口先の造形・スムーズ陰影＋毛束・面のある結晶・肩当て・肉球爪・房尾・発光目
 (function (global) {
   "use strict";
   const W = 72, H = 52;
-  const PAL = { outline:"#0d1020", fur0:"#1b2450", fur1:"#2a3568", fur2:"#3a4a8e", fur3:"#5468b8", fur4:"#7d90e0",
-    belly:"#c8b58c", bellySh:"#a08c60", crys0:"#2f6fb0", crys1:"#4aa8e6", crys2:"#8fd0ff", crys3:"#e6f6ff",
-    gold0:"#9a7420", gold1:"#d8a83a", gold2:"#f2d474", eye:"#ffe14a", eyeSh:"#e0902a", claw:"#e6e6ee" };
-  function hexMix(a,b,t){const na=parseInt(a.slice(1),16),nb=parseInt(b.slice(1),16);const r=Math.round((na>>16)*(1-t)+(nb>>16)*t);const g=Math.round(((na>>8)&255)*(1-t)+((nb>>8)&255)*t);const bl=Math.round((na&255)*(1-t)+(nb&255)*t);return "#"+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1);}
-  function grid(){return new Array(W*H).fill(null);}
-  function setC(g,x,y,c){x=Math.round(x);y=Math.round(y);if(x>=0&&x<W&&y>=0&&y<H)g[y*W+x]=c;}
-  function getC(g,x,y){return (x<0||y<0||x>=W||y>=H)?null:g[y*W+x];}
-  function ellipse(g,cx,cy,rx,ry,c){for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++)if((x*x)/(rx*rx)+(y*y)/(ry*ry)<=1)setC(g,cx+x,cy+y,c);}
-  function rect(g,x,y,w,h,c){for(let j=0;j<h;j++)for(let i=0;i<w;i++)setC(g,x+i,y+j,c);}
-  function tri(g,ax,ay,bx,by,cx,cy,c){const minx=Math.floor(Math.min(ax,bx,cx)),maxx=Math.ceil(Math.max(ax,bx,cx)),miny=Math.floor(Math.min(ay,by,cy)),maxy=Math.ceil(Math.max(ay,by,cy));const s=(px,py,x1,y1,x2,y2)=>(px-x2)*(y1-y2)-(x1-x2)*(py-y2);for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){const d1=s(x,y,ax,ay,bx,by),d2=s(x,y,bx,by,cx,cy),d3=s(x,y,cx,cy,ax,ay);const neg=d1<0||d2<0||d3<0,pos=d1>0||d2>0||d3>0;if(!(neg&&pos))setC(g,x,y,c);}}
-  function crystal(g,x,y,h,w,p){for(let i=0;i<h;i++){const ww=Math.max(0,Math.round(w*(1-i/h)));for(let dx=-ww;dx<=ww;dx++){let col=p.crys1;if(dx<=-ww+1)col=p.crys0;else if(dx>=ww-1)col=p.crys2;setC(g,x+dx,y-i,col);}setC(g,x,y-i,i>h-3?p.crys3:p.crys2);}setC(g,x,y-h,p.crys3);}
-  function build(opts){opts=opts||{};const p=Object.assign({},PAL,opts.palette);const g=grid();const lp=opts.legPhase||0;if(opts.back)return buildBack(g,p,opts);
-    rect(g,30-Math.round(lp*2),37,5,11,p.fur0);rect(g,55+Math.round(lp*2),38,5,10,p.fur0);
-    ellipse(g,45,29,20,12,p.fur2);ellipse(g,55,30,11,11,p.fur2);ellipse(g,30,27,10,10,p.fur2);
-    ellipse(g,24,22,7,8,p.fur2);ellipse(g,16,20,9,8,p.fur2);
-    tri(g,3,24,12,16,12,27,p.fur2);rect(g,3,22,8,5,p.fur2);
-    tri(g,12,14,15,2,20,13,p.fur1);tri(g,20,12,24,3,27,14,p.fur1);tri(g,14,13,16,5,19,13,p.fur3);
-    rect(g,27+Math.round(lp*3),36,6,12,p.fur1);rect(g,51-Math.round(lp*3),37,6,12,p.fur1);
-    rect(g,27+Math.round(lp*3),47,6,2,p.claw);rect(g,51-Math.round(lp*3),48,6,1,p.claw);
-    for(let i=0;i<16;i++){const tx=63+i*0.5,ty=26-i*1.1;const wob=Math.max(2,6-Math.floor(i/3));ellipse(g,tx,ty,wob,wob-1,p.fur2);}
-    ellipse(g,40,34,12,5,p.belly);rect(g,12,24,12,4,p.belly);
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y*W+x];if(!c)continue;if(c===p.fur2){const top=getC(g,x,y-1)==null,bot=getC(g,x,y+1)==null;if(top)g[y*W+x]=p.fur4;else if(y<20)g[y*W+x]=p.fur3;else if(bot||y>40)g[y*W+x]=p.fur0;else if((x*3+y)%7===0)g[y*W+x]=p.fur1;}else if(c===p.belly&&getC(g,x,y+1)==null)g[y*W+x]=p.bellySh;}
-    ellipse(g,28,30,6,4,p.gold1);rect(g,24,30,9,2,p.gold2);rect(g,24,33,9,2,p.gold0);ellipse(g,30,22,4,3,p.gold1);rect(g,27,44,6,2,p.gold1);rect(g,51,45,6,2,p.gold1);
-    crystal(g,32,20,11,4,p);crystal(g,38,17,8,3,p);crystal(g,44,16,9,3,p);crystal(g,50,18,7,3,p);crystal(g,56,20,10,4,p);crystal(g,26,24,6,3,p);crystal(g,60,28,6,3,p);crystal(g,68,10,7,3,p);crystal(g,65,15,5,2,p);
-    rect(g,11,18,4,3,p.eye);setC(g,12,19,"#fff7c0");rect(g,10,18,1,3,p.eyeSh);rect(g,3,23,2,2,p.outline);
-    outline(g,p.outline);if(opts.damage)tint(g,"#ffffff",0.55);return g;}
-  function buildBack(g,p){ellipse(g,36,30,15,13,p.fur2);ellipse(g,36,16,10,9,p.fur2);tri(g,24,14,28,3,33,14,p.fur1);tri(g,39,14,44,3,48,14,p.fur1);rect(g,26,40,6,10,p.fur1);rect(g,40,40,6,10,p.fur1);for(let i=0;i<14;i++)ellipse(g,52+i*0.4,26-i*1.1,Math.max(2,6-(i/3|0)),5,p.fur2);ellipse(g,36,34,10,5,p.belly);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y*W+x];if(c===p.fur2){if(getC(g,x,y-1)==null)g[y*W+x]=p.fur4;else if(y<18)g[y*W+x]=p.fur3;else if(getC(g,x,y+1)==null)g[y*W+x]=p.fur0;}}crystal(g,30,18,9,3,p);crystal(g,36,15,12,4,p);crystal(g,42,18,9,3,p);crystal(g,26,24,6,3,p);crystal(g,46,24,6,3,p);outline(g,p.outline);return g;}
-  function outline(g,oc){const cp=g.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(cp[y*W+x])continue;if(getC(cp,x-1,y)||getC(cp,x+1,y)||getC(cp,x,y-1)||getC(cp,x,y+1))g[y*W+x]=oc;}}
-  function tint(g,col,t){for(let i=0;i<g.length;i++)if(g[i])g[i]=hexMix(g[i],col,t);}
-  function render(ctx,ox,oy,scale,opts){opts=opts||{};ctx.imageSmoothingEnabled=false;const g=build(opts);const bob=opts.bob||0,ax=opts.shiftX||0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y*W+x];if(!c)continue;ctx.fillStyle=c;ctx.fillRect(ox+(x+ax)*scale,oy+(y+bob)*scale,scale,scale);}}
-  function silhouette(ctx,ox,oy,scale,col,opts){const g=build(opts||{});for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!g[y*W+x])continue;ctx.fillStyle=col;ctx.fillRect(ox+x*scale,oy+y*scale,scale,scale);}}
-  global.CrystalWolf={render,build,silhouette,W,H,PAL};
-})(window);
+  const PAL = {
+    outline: "#0b0e1c",
+    fur0: "#141b3e", fur1: "#232e5e", fur2: "#33427e", fur3: "#4a5ca8", fur4: "#6f83d4", rim: "#9fb0ee",
+    belly: "#cdba8e", bellySh: "#9f8a5c",
+    crys0: "#256099", crys1: "#3f9ad8", crys2: "#8fd6ff", crys3: "#eafaff",
+    gold0: "#8f6a1c", gold1: "#d6a636", gold2: "#f6de84", goldRv: "#5c4410",
+    eye: "#ffe24a", eyeGlow: "#fff7b0", eyeSh: "#c06a12",
+    claw: "#eef0f6", nose: "#0b0e1c",
+  };
+  function mix(a, b, t) { const na = parseInt(a.slice(1), 16), nb = parseInt(b.slice(1), 16); const r = Math.round((na >> 16) * (1 - t) + (nb >> 16) * t), g = Math.round(((na >> 8) & 255) * (1 - t) + ((nb >> 8) & 255) * t), bl = Math.round((na & 255) * (1 - t) + (nb & 255) * t); return "#" + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1); }
+  function grid() { return new Array(W * H).fill(null); }
+  const idx = (x, y) => y * W + x;
+  function setC(g, x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) g[idx(x, y)] = c; }
+  function getC(g, x, y) { return (x < 0 || y < 0 || x >= W || y >= H) ? null : g[idx(x, y)]; }
+  function ellipse(g, cx, cy, rx, ry, c, tag) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) { if (tag) setTag(cx + x, cy + y); setC(g, cx + x, cy + y, c); } }
+  function rect(g, x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) setC(g, x + i, y + j, c); }
+  function tri(g, ax, ay, bx, by, cx, cy, c) { const mnx = Math.floor(Math.min(ax, bx, cx)), mxx = Math.ceil(Math.max(ax, bx, cx)), mny = Math.floor(Math.min(ay, by, cy)), mxy = Math.ceil(Math.max(ay, by, cy)); const s = (px, py, x1, y1, x2, y2) => (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2); for (let y = mny; y <= mxy; y++) for (let x = mnx; x <= mxx; x++) { const d1 = s(x, y, ax, ay, bx, by), d2 = s(x, y, bx, by, cx, cy), d3 = s(x, y, cx, cy, ax, ay); if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) setC(g, x, y, c); } }
+
+  let furSet;
+  function setTag(x, y) { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) furSet[idx(x, y)] = 1; }
+
+  // 面のある結晶（左＝明・右＝暗・中央稜線・先端発光）
+  function crystal(g, x, base, h, w, p) {
+    for (let i = 0; i < h; i++) {
+      const ww = Math.max(0, Math.round(w * (1 - i / h)));
+      const yy = base - i;
+      for (let dx = -ww; dx <= ww; dx++) {
+        let col = dx < 0 ? p.crys1 : p.crys0;
+        if (dx === -ww) col = p.crys2;          // 左リム（明）
+        if (dx === 0) col = i > h * 0.5 ? p.crys2 : p.crys1; // 稜線
+        setC(g, x + dx, yy, col);
+      }
+      if (i >= h - 2) for (let dx = -ww; dx <= ww; dx++) setC(g, x + dx, yy, p.crys3);
+    }
+    setC(g, x, base - h, p.crys3);
+    setC(g, x - 1, base - h + 1, p.crys2);
+    if (h >= 7) setC(g, x - w - 1, base - Math.floor(h * 0.6), p.crys2); // 小さなきらめき
+  }
+
+  function build(opts) {
+    opts = opts || {};
+    const p = Object.assign({}, PAL, opts.palette);
+    const g = grid(); furSet = new Uint8Array(W * H);
+    const lp = opts.legPhase || 0;
+    if (opts.back) return buildBack(g, p, opts);
+    const F = p.fur2;
+
+    // 奥脚（暗）
+    rect(g, 29 - Math.round(lp * 2), 37, 5, 12, p.fur0); rect(g, 55 + Math.round(lp * 2), 38, 5, 11, p.fur0);
+    // 胴体マス
+    ellipse(g, 46, 30, 19, 11, F, 1);
+    ellipse(g, 56, 31, 11, 10, F, 1);   // 尻
+    ellipse(g, 32, 29, 10, 9, F, 1);    // 肩胸
+    ellipse(g, 25, 24, 7, 7, F, 1);     // 首
+    ellipse(g, 17, 20, 9, 8, F, 1);     // 頭
+    // マズル（口先）
+    tri(g, 3, 25, 16, 18, 16, 26, F); markTri(3, 25, 16, 18, 16, 26);
+    tri(g, 5, 30, 16, 26, 16, 31, F); markTri(5, 30, 16, 26, 16, 31);
+    rect(g, 3, 24, 6, 4, F); for (let yy = 24; yy < 28; yy++) for (let xx = 3; xx < 9; xx++) setTag(xx, yy);
+    // 耳（外＋内）
+    tri(g, 10, 13, 13, 1, 19, 14, p.fur1); tri(g, 19, 12, 24, 2, 28, 15, p.fur1);
+    tri(g, 12, 12, 14, 5, 17, 13, p.crys1); tri(g, 21, 12, 24, 6, 26, 14, p.crys1);
+    // 近脚（明）＋肉球爪
+    const l1 = 27 + Math.round(lp * 3), l2 = 51 - Math.round(lp * 3);
+    rect(g, l1, 35, 6, 13, p.fur1); rect(g, l2, 36, 6, 13, p.fur1);
+    rect(g, l1, 48, 6, 2, p.fur0); rect(g, l2, 48, 6, 2, p.fur0);
+    setC(g, l1 + 1, 49, p.claw); setC(g, l1 + 3, 49, p.claw); setC(g, l1 + 5, 49, p.claw);
+    setC(g, l2 + 1, 49, p.claw); setC(g, l2 + 3, 49, p.claw); setC(g, l2 + 5, 49, p.claw);
+    // 房尾（つながった太い尾＋先明）
+    const tailPts = [[63, 27, 6], [65, 23, 6], [67, 19, 6], [68, 15, 5], [69, 11, 4], [70, 8, 3]];
+    tailPts.forEach(([tx, ty, r]) => ellipse(g, tx, ty, r, r - 1, F, 1));
+    ellipse(g, 70, 8, 3, 3, p.fur3, 1);
+    // 胸のたてがみ＆下腹（形のあるタン、締めて配置）
+    tri(g, 22, 26, 29, 25, 27, 39, p.belly); rect(g, 24, 31, 6, 7, p.belly);
+    ellipse(g, 40, 36, 10, 3, p.belly);
+
+    // === 陰影（上左光・スムーズ、furタグ範囲のみ） ===
+    let left = W, right = 0, top = H, bottom = 0;
+    for (let i = 0; i < g.length; i++) if (furSet[i]) { const x = i % W, y = (i / W) | 0; if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bottom) bottom = y; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!furSet[idx(x, y)] || g[idx(x, y)] !== F) continue;
+      const ny = (y - top) / (bottom - top || 1), nx = (x - left) / (right - left || 1);
+      const edgeTop = getC(g, x, y - 1) == null, edgeBot = getC(g, x, y + 1) == null;
+      let li = 0.52 + (0.5 - ny) * 0.72 + (0.5 - nx) * 0.30;
+      if (edgeTop) li += 0.35;
+      g[idx(x, y)] = edgeTop ? p.rim : li > 0.86 ? p.fur4 : li > 0.64 ? p.fur3 : li > 0.42 ? p.fur2 : li > 0.24 ? p.fur1 : p.fur0;
+      if (edgeBot && g[idx(x, y)] !== p.fur0) g[idx(x, y)] = p.fur1;
+    }
+    // 毛束（背に沿った意図的な流れ線）
+    [[24, 33], [34, 32], [44, 33], [54, 34]].forEach(([sx, sy]) => { for (let k = 0; k < 6; k++) if (getC(g, sx + k, sy) && g[idx(sx + k, sy)] !== p.fur0) setC(g, sx + k, sy, p.fur1); });
+    // 下腹影（下端を締める）
+    ellipse(g, 40, 38, 9, 1, p.bellySh);
+
+    // === 金の肩当て（層＋リベット＋ハイライト） ===
+    ellipse(g, 30, 31, 7, 5, p.gold1);
+    ellipse(g, 30, 29, 7, 2, p.gold2);
+    ellipse(g, 30, 33, 7, 2, p.gold0);
+    rect(g, 24, 32, 12, 2, p.gold1); rect(g, 24, 34, 12, 1, p.gold0); // 胸ベルト
+    setC(g, 27, 31, p.goldRv); setC(g, 33, 31, p.goldRv);
+    setC(g, 28, 29, p.gold2); setC(g, 31, 29, p.gold2);
+    ellipse(g, 27, 22, 4, 2, p.gold1); setC(g, 27, 21, p.gold2); // 首環
+    rect(g, l1, 45, 6, 2, p.gold1); rect(g, l1, 45, 6, 1, p.gold2);
+    rect(g, l2, 46, 6, 2, p.gold1); rect(g, l2, 46, 6, 1, p.gold2);
+
+    // === 結晶（背・肩・腿・尾、面あり） ===
+    crystal(g, 30, 23, 12, 4, p);
+    crystal(g, 36, 19, 9, 3, p);
+    crystal(g, 42, 18, 10, 3, p);
+    crystal(g, 48, 20, 8, 3, p);
+    crystal(g, 55, 22, 11, 4, p);
+    crystal(g, 24, 27, 6, 2, p);
+    crystal(g, 61, 29, 6, 3, p);
+    crystal(g, 67, 13, 6, 3, p); crystal(g, 69, 8, 5, 2, p);
+
+    // === 目（アーモンド・発光）＋鼻・口 ===
+    tri(g, 9, 19, 15, 17, 15, 21, p.eye);
+    setC(g, 11, 19, p.eyeGlow); setC(g, 12, 19, p.eyeGlow);
+    setC(g, 13, 18, p.eyeSh); setC(g, 14, 20, p.eyeSh);
+    rect(g, 2, 26, 3, 2, p.nose);
+    for (let x = 5; x < 13; x++) setC(g, x, 29, p.outline); // 口
+
+    outline(g, p.outline);
+    if (opts.damage) tintAll(g, "#ffffff", 0.55);
+    return g;
+  }
+  function markTri(ax, ay, bx, by, cx, cy) { const mnx = Math.floor(Math.min(ax, bx, cx)), mxx = Math.ceil(Math.max(ax, bx, cx)), mny = Math.floor(Math.min(ay, by, cy)), mxy = Math.ceil(Math.max(ay, by, cy)); const s = (px, py, x1, y1, x2, y2) => (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2); for (let y = mny; y <= mxy; y++) for (let x = mnx; x <= mxx; x++) { const d1 = s(x, y, ax, ay, bx, by), d2 = s(x, y, bx, by, cx, cy), d3 = s(x, y, cx, cy, ax, ay); if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) setTag(x, y); } }
+
+  function buildBack(g, p, opts) {
+    furSet = new Uint8Array(W * H); const F = p.fur2;
+    ellipse(g, 36, 31, 15, 13, F, 1); ellipse(g, 36, 16, 10, 9, F, 1);
+    tri(g, 23, 14, 27, 2, 32, 15, p.fur1); tri(g, 40, 14, 45, 2, 49, 15, p.fur1);
+    tri(g, 25, 13, 28, 6, 31, 14, p.crys1); tri(g, 41, 13, 44, 6, 47, 14, p.crys1);
+    rect(g, 25, 40, 6, 10, p.fur1); rect(g, 41, 40, 6, 10, p.fur1);
+    for (let i = 0; i < 10; i++) ellipse(g, 52 + i * 0.5, 26 - i * 1.4, Math.max(2, 6 - (i / 3 | 0)), 5, F, 1);
+    ellipse(g, 36, 35, 10, 4, p.belly);
+    let top = 6, bottom = 46;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (g[idx(x, y)] !== F) continue; const ny = (y - top) / (bottom - top); const edgeTop = getC(g, x, y - 1) == null; g[idx(x, y)] = edgeTop ? p.rim : ny < 0.28 ? p.fur3 : ny < 0.7 ? p.fur2 : p.fur0; }
+    crystal(g, 30, 18, 10, 3, p); crystal(g, 36, 14, 13, 4, p); crystal(g, 42, 18, 10, 3, p); crystal(g, 26, 24, 6, 2, p); crystal(g, 46, 24, 6, 2, p);
+    outline(g, p.outline); return g;
+  }
+  function outline(g, oc) { const cp = g.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (cp[idx(x, y)]) continue; if (getC(cp, x - 1, y) || getC(cp, x + 1, y) || getC(cp, x, y - 1) || getC(cp, x, y + 1)) g[idx(x, y)] = oc; } }
+  function tintAll(g, col, t) { for (let i = 0; i < g.length; i++) if (g[i]) g[i] = mix(g[i], col, t); }
+
+  function render(ctx, ox, oy, scale, opts) { opts = opts || {}; ctx.imageSmoothingEnabled = false; const g = build(opts); const bob = opts.bob || 0, ax = opts.shiftX || 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = g[idx(x, y)]; if (!c) continue; ctx.fillStyle = c; ctx.fillRect(ox + (x + ax) * scale, oy + (y + bob) * scale, scale, scale); } }
+  function silhouette(ctx, ox, oy, scale, col, opts) { const g = build(opts || {}); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!g[idx(x, y)]) continue; ctx.fillStyle = col; ctx.fillRect(ox + x * scale, oy + y * scale, scale, scale); } }
+  global.CrystalWolf = { render, build, silhouette, W, H, PAL };
+})(typeof window !== "undefined" ? window : globalThis);
 
 // ===== Sheet builder =====
 (function(){
