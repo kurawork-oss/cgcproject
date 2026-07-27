@@ -1,34 +1,40 @@
-// CGC.game / bootstrap — 起動とゲーム進行の入口
-window.CGC = window.CGC || {};
-CGC.game = (function () {
+// CGC bootstrap — canvas / タッチ操作の配線と起動
+(function () {
   "use strict";
-  const S = CGC.state;
-
-  // 新規プロジェクト：初期化してスターター配布
-  function newProject() {
-    const s = S.reset();
-    const cfg = CGC.config || {};
-    s.settings.provider = cfg.defaultProvider || "mock";
-    s.settings.model = cfg.defaultModel || "gemini-1.5-flash";
-    (cfg.starterKeys || []).forEach((k) => S.addKey(k, 1));
-    s.resources.data = Math.max(s.resources.data, 60);
-    s.resources.energy = s.resources.energyMax;
-    s.flags.seededStart = true;
-    S.save();
-    return s;
-  }
-
   function boot() {
-    const root = document.getElementById("app");
-    CGC.ui.init(root);
-    const s = S.get();
-    // セーブがあり、かつクリーチャーがいれば拠点へ。無ければタイトル。
-    if (s.creatures.length > 0) CGC.ui.go("hub");
-    else CGC.ui.go("title");
+    const canvas = document.getElementById("game");
+    const ui = document.getElementById("ui");
+    CGC.game.init(canvas, ui);
+    wireControls();
+    CGC.game.boot();
   }
 
-  return { newProject, boot };
-})();
+  function wireControls() {
+    // 方向パッド（押しっぱなしで移動）
+    document.querySelectorAll("#dpad .pad[data-dir]").forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const down = (e) => { e.preventDefault(); btn.classList.add("held"); CGC.input.setDir(dir, true); };
+      const up = (e) => { if (e) e.preventDefault(); btn.classList.remove("held"); CGC.input.setDir(dir, false); };
+      btn.addEventListener("pointerdown", down);
+      btn.addEventListener("pointerup", up);
+      btn.addEventListener("pointerleave", up);
+      btn.addEventListener("pointercancel", up);
+    });
+    // A/B/メニュー（エッジ）
+    document.querySelectorAll("#btns .abtn[data-act]").forEach((btn) => {
+      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); btn.classList.add("held"); CGC.input.action(btn.dataset.act); });
+      const rel = () => btn.classList.remove("held");
+      btn.addEventListener("pointerup", rel);
+      btn.addEventListener("pointerleave", rel);
+      btn.addEventListener("pointercancel", rel);
+    });
+    // クリックでもメッセージ送り（任意）
+    document.getElementById("ui").addEventListener("pointerdown", (e) => {
+      const w = e.target.closest(".dq-dialogue");
+      if (w) CGC.input.action("confirm");
+    });
+  }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", CGC.game.boot);
-else CGC.game.boot();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

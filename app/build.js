@@ -16,10 +16,12 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 
 // index.html と同じ依存順
 const JS_FILES = [
-  "config.js", "js/util.js", "js/data.js", "js/sprite.js", "js/creature.js",
+  "config.js", "js/util.js", "js/data.js",
+  "js/pixel.js", "js/sprites.js", "js/tiles.js", "js/sprite.js", "js/creature.js",
   "js/ai/prompt.js", "js/ai/mock.js", "js/ai/gemini.js", "js/ai/index.js",
-  "js/state.js", "js/battle.js", "js/explore.js", "js/tournament.js",
-  "js/ui.js", "js/main.js",
+  "js/combat.js", "js/entities.js", "js/maps.js",
+  "js/input.js", "js/dialogue.js", "js/menu.js",
+  "js/state.js", "js/field.js", "js/dqbattle.js", "js/game.js", "js/main.js",
 ];
 
 const css = read("css/style.css");
@@ -27,7 +29,24 @@ const js = JS_FILES.map((f) => `/* ===== ${f} ===== */\n` + read(f)).join("\n\n"
 
 const styleTag = `<style>\n${css}\n</style>`;
 const scriptTag = `<script>\n${js}\n</script>`;
-const appDiv = `<div id="app" class="app"></div>`;
+const appDiv = `<div id="app">
+  <div id="stage"><canvas id="game" width="480" height="352"></canvas><div id="ui"></div></div>
+  <div id="controls">
+    <div id="dpad">
+      <button class="pad up" data-dir="up" aria-label="上">▲</button>
+      <button class="pad left" data-dir="left" aria-label="左">◀</button>
+      <button class="pad center" disabled></button>
+      <button class="pad right" data-dir="right" aria-label="右">▶</button>
+      <button class="pad down" data-dir="down" aria-label="下">▼</button>
+    </div>
+    <div id="btns">
+      <button class="abtn a" data-act="confirm">はなす<br>けってい</button>
+      <button class="abtn b" data-act="cancel">とじる</button>
+      <button class="abtn m" data-act="menu">メニュー</button>
+    </div>
+  </div>
+  <p class="hint-line">操作：矢印/WASD 移動、Enter・Z 決定、Esc・X メニュー。スマホは下のボタン。</p>
+</div>`;
 
 const standalone = `<!DOCTYPE html>
 <html lang="ja">

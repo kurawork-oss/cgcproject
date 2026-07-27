@@ -1,326 +1,167 @@
 <style>
-/* Creature Growth Control — プロトタイプ UI テーマ */
-:root {
-  --bg: #0a0e17;
-  --bg2: #111726;
-  --panel: #151d2e;
-  --panel2: #1b2438;
-  --line: #263048;
-  --text: #e7ecf6;
-  --muted: #8b97ad;
-  --cyan: #35e0e6;
-  --blue: #4aa8ff;
-  --mag: #ff5cc8;
-  --gold: #ffc233;
-  --green: #4bd86b;
-  --red: #ff5d5d;
-  --radius: 14px;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+/* Creature Growth Control — 冒険RPG（ドラクエ風）UI */
+:root{
+  --win-bg:#0a1130; --win-bg2:#0d1740; --win-border:#f4f7ff; --ink:#ffffff;
+  --accent:#ffd23c; --sub:#9fb3d6; --line:#24325a;
+  --hp:#4bd86b; --mp:#5ad1ff; --dmg:#ff6a5c;
+  --font:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif;
 }
-
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
-body {
-  background:
-    radial-gradient(1200px 600px at 80% -10%, #16233d 0%, transparent 60%),
-    radial-gradient(900px 500px at -10% 10%, #1a1330 0%, transparent 55%),
-    var(--bg);
-  color: var(--text);
-  font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
-  line-height: 1.6;
-  min-height: 100vh;
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:#05070d; color:var(--ink); font-family:var(--font);
+  overflow-x:hidden; -webkit-user-select:none; user-select:none;
+  background-image:radial-gradient(900px 500px at 50% -10%, #16204a 0%, transparent 60%);
 }
-.app { max-width: 1040px; margin: 0 auto; padding: 0 16px 64px; }
-h1, h2, h3, h4 { margin: 0 0 .4em; line-height: 1.25; }
-p { margin: 0 0 .7em; }
-a { color: var(--cyan); }
-.muted { color: var(--muted); }
-.small { font-size: .82rem; }
-.center { justify-content: center; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+#app{max-width:760px;margin:0 auto;padding:10px;}
 
-/* ---------- buttons ---------- */
-.btn {
-  font: inherit; font-weight: 700; cursor: pointer;
-  background: linear-gradient(180deg, #223052, #1a2440);
-  color: var(--text); border: 1px solid var(--line);
-  padding: 9px 16px; border-radius: 10px; transition: .15s;
+/* ステージ（マップ描画キャンバス＋UIオーバーレイ） */
+#stage{position:relative;width:100%;aspect-ratio:480/352;background:#000;border:3px solid #1c294f;border-radius:8px;overflow:hidden;box-shadow:0 10px 40px -12px #000;}
+#game{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block;}
+#ui{position:absolute;inset:0;overflow:hidden;pointer-events:none;font-size:clamp(12px,2.4vw,15px);line-height:1.5;}
+
+/* 共通ウィンドウ */
+.dq-window{
+  background:linear-gradient(180deg,var(--win-bg2),var(--win-bg));
+  border:3px solid var(--win-border); border-radius:8px; color:var(--ink);
+  padding:9px 13px; box-shadow:0 0 0 2px #060a1e,0 8px 20px rgba(0,0,0,.55);
+  font-weight:600;
 }
-.btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
-.btn:active { transform: translateY(0); }
-.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
-.btn.primary { background: linear-gradient(180deg, #1e9be0, #1667c9); border-color: #45b6ff; color: #fff; }
-.btn.primary:hover { box-shadow: 0 6px 22px -8px var(--blue); }
-.btn.accent { background: linear-gradient(180deg, #b13ed6, #7d29c9); border-color: var(--mag); }
-.btn.ghost { background: transparent; }
-.btn.danger { background: linear-gradient(180deg, #d63e3e, #9c2929); border-color: #ff6b6b; color: #fff; }
-.btn.big { padding: 13px 24px; font-size: 1.05rem; }
-.btn.small { padding: 5px 11px; font-size: .82rem; }
+.dq-title{font-weight:800;color:#cdd9f5;margin-bottom:5px;letter-spacing:.5px;}
+.dq-list{display:grid;gap:1px 22px;}
+.dq-item{display:flex;align-items:center;gap:6px;padding:1px 4px;white-space:nowrap;cursor:default;}
+.dq-arrow{visibility:hidden;color:var(--accent);}
+.dq-item.sel{color:var(--accent);}
+.dq-item.sel .dq-arrow{visibility:visible;}
+.dq-item.disabled{opacity:.4;}
+.dq-item-sub{margin-left:auto;opacity:.85;font-size:.85em;padding-left:10px;}
+.dq-sub{margin-top:6px;font-size:.85em;color:var(--sub);border-top:1px solid var(--line);padding-top:5px;min-height:1.2em;}
 
-/* ---------- topbar ---------- */
-.topbar {
-  display: flex; justify-content: space-between; align-items: center; gap: 14px;
-  padding: 14px 4px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
-  position: sticky; top: 0; z-index: 20;
-  background: linear-gradient(180deg, var(--bg) 70%, transparent);
-  flex-wrap: wrap;
-}
-.brand { display: flex; align-items: baseline; gap: 10px; cursor: pointer; }
-.logo { font-family: var(--mono); font-weight: 800; font-size: 1.5rem; letter-spacing: 2px;
-  background: linear-gradient(90deg, var(--cyan), var(--mag)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.brand-sub { color: var(--muted); font-size: .78rem; letter-spacing: 1px; }
-.res { display: flex; gap: 10px; flex-wrap: wrap; }
-.res-item { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 11px; text-align: center; min-width: 62px; }
-.res-item b { display: block; font-family: var(--mono); font-size: .92rem; }
-.res-item small { color: var(--muted); font-size: .68rem; }
+/* 中央寄せ系メニュー/情報 */
+.dq-menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90%;z-index:6;}
+.dq-info{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:94%;max-height:92%;overflow:auto;z-index:6;}
 
-/* ---------- screen ---------- */
-.screen-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-.screen-head h1 { margin: 0; font-size: 1.5rem; }
-.hint { margin-top: 14px; padding: 10px 14px; background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; display: flex; gap: 10px; align-items: center; }
+/* 会話ウィンドウ */
+.dq-dialogue{position:absolute;left:8px;right:8px;bottom:8px;min-height:3em;pointer-events:auto;z-index:5;}
+.dq-name{position:absolute;top:-13px;left:12px;background:#2a3a7a;border:2px solid var(--win-border);border-radius:6px;padding:0 8px;font-size:.82em;font-weight:800;}
+.dq-text{white-space:pre-wrap;min-height:2.6em;}
+.dq-cursor{position:absolute;right:12px;bottom:6px;color:var(--accent);animation:blink 1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0}}
 
-/* ---------- title ---------- */
-.title-screen { text-align: center; padding: 8vh 12px; }
-.title-logo h1 { font-family: var(--mono); font-size: clamp(1.6rem, 6vw, 3.2rem); letter-spacing: 3px;
-  background: linear-gradient(90deg, var(--cyan), var(--blue), var(--mag)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.tagline { color: var(--gold); font-size: 1.15rem; letter-spacing: 1px; margin-bottom: 6px; }
-.title-desc { color: var(--muted); max-width: 560px; margin: 0 auto 8px; }
-.title-actions { display: flex; flex-direction: column; gap: 12px; align-items: center; margin: 34px 0 20px; }
-.title-actions .btn { min-width: 280px; }
-.title-foot { color: var(--muted); font-size: .8rem; max-width: 560px; margin: 0 auto; }
+/* フェード遷移 */
+.fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .24s;z-index:20;}
+.fade.show{opacity:1;}
 
-/* ---------- intro ---------- */
-.intro { max-width: 680px; font-size: 1.05rem; }
-.intro-strong { color: var(--cyan); font-weight: 600; }
-.mission { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin: 18px 0; }
-.mission ul { margin: 0; padding-left: 18px; }
+/* トースト（拠点名・通知） */
+.toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-16px);opacity:0;
+  background:var(--win-bg);border:2px solid var(--win-border);border-radius:8px;padding:5px 14px;
+  font-weight:700;font-size:.9em;transition:.25s;z-index:15;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.5);}
+.toast.show{opacity:1;transform:translate(-50%,0);}
 
-/* ---------- hub ---------- */
-.hub-hero { display: flex; gap: 22px; background:
-    linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 20px; margin-bottom: 22px; flex-wrap: wrap; }
-.hub-hero.empty { align-items: center; flex-direction: column; text-align: center; }
-.hero-info { flex: 1; min-width: 240px; }
-.hero-name { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.hero-name h2 { margin: 0; }
-.hero-type { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
-.hero-type.small { font-size: .8rem; }
-.type-txt { color: var(--muted); font-size: .9rem; }
-.hero-lv { color: var(--gold); font-family: var(--mono); }
-.hero-dex { color: var(--muted); font-style: italic; }
+/* 属性バッジ */
+.elem-badge{display:inline-block;font-size:.72em;font-weight:800;padding:1px 7px;border-radius:10px;color:#06121a;background:var(--c);}
 
-.hub-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.nav-card { display: flex; gap: 14px; align-items: center; background: var(--panel);
-  border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: .15s; }
-.nav-card:hover { border-color: var(--cyan); transform: translateY(-2px); background: var(--panel2); }
-.nav-card.accent { border-color: #55307a; background: linear-gradient(180deg, #241436, var(--panel)); }
-.nav-card.accent:hover { border-color: var(--mag); }
-.nav-icon { font-size: 1.9rem; }
-.nav-card h3 { margin: 0; }
-.nav-card p { margin: 0; color: var(--muted); font-size: .82rem; }
+/* ===== 戦闘 ===== */
+.battle-scene{position:absolute;inset:0;display:flex;flex-direction:column;z-index:8;
+  background:radial-gradient(circle at 50% 32%, #14203f 0%, #070a14 78%);}
+.battle-enemies{flex:1;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;padding:10px;}
+.enemy-unit{display:flex;flex-direction:column;align-items:center;gap:3px;transition:opacity .3s,transform .3s;}
+.enemy-unit.dead{opacity:0;transform:scale(.7) translateY(6px);}
+.enemy-unit.boss{filter:drop-shadow(0 0 12px #b04fff);}
+.enemy-sprite canvas{image-rendering:pixelated;}
+.enemy-name{font-size:.78em;font-weight:700;text-shadow:0 1px 2px #000;}
+.ehp{width:84px;}
+.ehp-bar{height:6px;background:#20242e;border:1px solid #000;border-radius:4px;overflow:hidden;}
+.ehp .hp-i{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#e0433a);transition:width .3s;}
+.ehp .hp-t{font-size:.62em;color:var(--sub);}
+.battle-status{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:2px 8px;}
+.pstat{background:var(--win-bg);border:2px solid var(--win-border);border-radius:7px;padding:4px 9px;min-width:150px;}
+.pstat.dead{opacity:.45;}
+.pstat-name{font-size:.82em;font-weight:800;margin-bottom:2px;}
+.pbar{display:grid;grid-template-columns:26px 1fr auto;gap:5px;align-items:center;font-size:.7em;margin-top:1px;}
+.pbar .bl{color:var(--sub);}
+.pbar .bar{height:8px;background:#0a0c12;border:1px solid #000;border-radius:4px;overflow:hidden;}
+.pbar .bar-i{display:block;height:100%;transition:width .3s;}
+.battle-bottom{padding:6px 8px 8px;}
+.battle-msg{min-height:2.6em;}
+.battle-prompt{margin-top:6px;}
+.battle-cmd .dq-list{justify-items:start;}
 
-/* ---------- stats ---------- */
-.stats { margin-top: 10px; display: grid; gap: 6px; max-width: 360px; }
-.stat-row { display: grid; grid-template-columns: 40px 1fr 42px; gap: 8px; align-items: center; font-family: var(--mono); font-size: .82rem; }
-.stat-label { color: var(--muted); }
-.stat-bar { background: var(--bg); border-radius: 6px; height: 9px; overflow: hidden; border: 1px solid var(--line); }
-.stat-bar i { display: block; height: 100%; border-radius: 6px; }
-.stat-val { text-align: right; }
+/* ステータス/なかま/生成 ビュー */
+.status-view .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin:4px 0;}
+.stat-line{display:flex;justify-content:space-between;gap:14px;font-size:.9em;}
+.stat-line b{color:var(--accent);font-variant-numeric:tabular-nums;}
+.spell-line{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+.spell-chip,.skill-chip{background:#1b2a55;border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:.8em;}
+.party-card{display:flex;gap:12px;text-align:left;align-items:flex-start;}
+.party-sprite{background:#0d1430;border:1px solid var(--line);border-radius:8px;padding:4px;}
+.party-sprite canvas{image-rendering:pixelated;display:block;}
+.party-name{font-weight:800;font-size:1.05em;}
+.party-type{display:flex;gap:6px;align-items:center;margin:3px 0;flex-wrap:wrap;}
+.party-type small,.party-stats{color:var(--sub);font-size:.82em;}
+.party-stats{margin:3px 0;font-variant-numeric:tabular-nums;}
+.party-skills{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0;}
+.party-dex{color:var(--sub);font-style:italic;font-size:.82em;max-width:22em;}
+.reveal-box{text-align:center;}
+.reveal-head{color:var(--accent);font-weight:800;margin-bottom:8px;letter-spacing:1px;}
+.reveal-foot{margin-top:8px;font-weight:700;}
+.reveal-info{border-color:var(--accent);box-shadow:0 0 24px -4px var(--accent),0 0 0 2px #060a1e;}
 
-/* ---------- badges ---------- */
-.elem-badge { display: inline-flex; align-items: center; font-size: .74rem; font-weight: 700;
-  padding: 2px 9px; border-radius: 20px; color: #06121a;
-  background: var(--c); box-shadow: 0 0 10px -3px var(--c); }
-.rarity { font-size: .68rem; font-weight: 800; letter-spacing: 1px; padding: 2px 8px; border-radius: 6px;
-  color: var(--rc); border: 1px solid var(--rc); background: color-mix(in srgb, var(--rc) 14%, transparent); }
+/* タイトル */
+.title-screen{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;
+  padding-top:12%;background:linear-gradient(180deg,#0a1024 0%,#141d3e 100%);}
+.title-logo{text-align:center;}
+.title-logo h1{margin:0;font-family:ui-monospace,monospace;font-weight:800;letter-spacing:2px;
+  font-size:clamp(18px,5vw,38px);background:linear-gradient(90deg,#35e0e6,#4aa8ff,#ff5cc8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-wrap:balance;}
+.title-sub{color:var(--accent);margin-top:6px;font-size:clamp(11px,2.6vw,15px);}
+.title-menu{top:auto!important;bottom:16%;transform:translate(-50%,0)!important;}
 
-/* ---------- sprite ---------- */
-.sprite-frame { display: inline-grid; place-items: center; background:
-    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--gc) 22%, transparent), transparent 70%), var(--bg2);
-  border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
-.sprite-frame.big { box-shadow: inset 0 0 30px -10px var(--gc); }
-.sprite-canvas { image-rendering: pixelated; }
+/* ===== 画面下 操作パッド ===== */
+#controls{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  max-width:760px;margin:12px auto 0;padding:0 6px;touch-action:none;}
+#dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:5px;}
+.pad{font:700 16px/1 var(--font);color:#dfe6f5;background:linear-gradient(180deg,#2a3660,#1a2444);
+  border:2px solid #3a4a80;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.pad.up{grid-column:2;grid-row:1;}.pad.left{grid-column:1;grid-row:2;}
+.pad.center{grid-column:2;grid-row:2;background:#141a30;border-color:#222c50;}
+.pad.right{grid-column:3;grid-row:2;}.pad.down{grid-column:2;grid-row:3;}
+.pad.held{background:#3a58a8;border-color:#6f96ff;}
+#btns{display:flex;gap:8px;align-items:center;}
+.abtn{min-width:66px;min-height:50px;padding:6px 10px;border-radius:12px;cursor:pointer;line-height:1.15;
+  font:700 12px/1.2 var(--font);color:#fff;border:2px solid;}
+.abtn.a{background:linear-gradient(180deg,#2e8ce0,#1b63c4);border-color:#5ab0ff;}
+.abtn.b{background:linear-gradient(180deg,#5a6478,#3a4256);border-color:#7f8aa0;}
+.abtn.m{background:linear-gradient(180deg,#b04fb0,#7d2f9c);border-color:#e08aff;}
+.abtn.held{filter:brightness(1.3);}
+.hint-line{max-width:760px;margin:10px auto 0;color:var(--sub);font-size:12px;text-align:center;line-height:1.5;}
 
-/* ---------- explore ---------- */
-.region-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
-.region-card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--blue);
-  border-radius: var(--radius); padding: 16px; cursor: pointer; transition: .15s; }
-.region-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
-.region-card.tier-2 { border-left-color: var(--mag); }
-.region-card.tier-3 { border-left-color: var(--gold); }
-.region-top { display: flex; justify-content: space-between; align-items: baseline; }
-.region-top .tier { color: var(--muted); font-size: .78rem; font-family: var(--mono); }
-.region-elems { display: flex; gap: 6px; margin-top: 8px; }
-
-.result-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
-.result-card.good { border-color: #2c6b45; background: linear-gradient(180deg, #12281d, var(--panel)); }
-.result-card.warn { border-color: #7a3b2c; background: linear-gradient(180deg, #2a1712, var(--panel)); }
-.result-card.lore { border-color: #4a3b7a; background: linear-gradient(180deg, #1c1730, var(--panel)); }
-.key-drops { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.keychip { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; padding: 4px 9px; border-radius: 8px;
-  border: 1px solid var(--rc); color: #eaf0ff; background: color-mix(in srgb, var(--rc) 14%, var(--panel)); }
-.keychip small { color: var(--rc); font-weight: 700; }
-.keychip .kc-count { color: var(--muted); font-family: var(--mono); }
-.keychip.removable { cursor: pointer; }
-.keychip.removable::after { content: "✕"; margin-left: 3px; color: var(--muted); }
-.keychip.disabled { opacity: .35; }
-.keychip:not(.disabled):not(.removable) { cursor: pointer; }
-
-/* ---------- battle ---------- */
-.battlefield { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center;
-  background: linear-gradient(180deg, #0d1524, #0a1120); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
-.combatant { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.combatant.enemy { align-items: flex-start; }
-.combatant.player { align-items: flex-end; }
-.vs { font-family: var(--mono); font-weight: 800; color: var(--mag); font-size: 1.2rem; }
-.cb-name { font-family: var(--mono); font-size: .9rem; display: flex; gap: 6px; align-items: center; }
-.hp-wrap { width: 160px; max-width: 42vw; }
-.hp-bar { height: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.hp-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #35d86b, #7be88f); transition: width .35s; }
-.hp-fill.warn { background: linear-gradient(90deg, #e0b021, #ffd257); }
-.hp-fill.crit { background: linear-gradient(90deg, #e04141, #ff7a7a); }
-.hp-txt { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
-.battle-log { height: 128px; overflow-y: auto; background: var(--bg2); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 10px 14px; margin: 14px 0; font-size: .9rem; }
-.log-line { padding: 2px 0; border-bottom: 1px dotted #1e2740; }
-.log-line.end { color: var(--gold); font-weight: 700; }
-.battle-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.skill-btn { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--text); font: inherit; transition: .15s; }
-.skill-btn:hover { border-color: var(--cyan); background: var(--panel2); }
-.skill-btn b { display: block; }
-.skill-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
-.skill-meta i { color: var(--muted); font-style: normal; font-size: .76rem; font-family: var(--mono); }
-.battle-end { margin-top: 8px; grid-column: 1 / -1; }
-.evolve-note { color: var(--mag); font-weight: 700; }
-
-.fx-hit { animation: shake .34s; }
-.fx-heal { animation: glowg .38s; }
-.fx-buff { animation: glowb .38s; }
-@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
-@keyframes glowg { 0%,100%{box-shadow:none} 50%{box-shadow:0 0 24px -4px var(--green)} }
-@keyframes glowb { 0%,100%{box-shadow:none} 50%{box-shadow:0 0 24px -4px var(--blue)} }
-
-/* ---------- lab ---------- */
-.lab-first { background: linear-gradient(180deg, #241436, var(--panel)); border: 1px solid var(--mag);
-  border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; color: #f3e6ff; }
-.lab-cols { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
-.lab h3 { margin-top: 14px; font-size: 1rem; color: var(--cyan); }
-.sel-slots { min-height: 44px; background: var(--bg2); border: 1px dashed var(--line); border-radius: 10px; padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
-.spec-preview { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; }
-.spec-title { display: flex; gap: 10px; align-items: center; font-weight: 700; margin-bottom: 6px; }
-.spec-line { font-size: .86rem; margin-bottom: 3px; }
-.spec-tag { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; margin: 0 4px 4px 0; font-size: .8rem; }
-.hint-input, .sel { width: 100%; font: inherit; background: var(--bg2); color: var(--text);
-  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
-.hint-input:focus, .sel:focus { outline: none; border-color: var(--cyan); }
-.gen-row { display: flex; gap: 12px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-.gen-btn { background: linear-gradient(180deg, #b13ed6, #7d29c9); border-color: var(--mag); }
-.gen-btn:hover:not(:disabled) { box-shadow: 0 6px 26px -8px var(--mag); }
-.src-note { color: var(--muted); font-size: .8rem; margin-top: 8px; }
-.key-inventory { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; max-height: 520px; overflow-y: auto; }
-.inv-cat { margin-bottom: 12px; }
-.inv-cat h4 { margin: 0 0 6px; color: var(--muted); font-size: .82rem; letter-spacing: 1px; }
-.inv-keys { display: flex; gap: 8px; flex-wrap: wrap; }
-
-/* ---------- reveal ---------- */
-.reveal { min-height: 60vh; }
-.reveal-wrap { display: grid; place-items: center; padding: 4vh 0; }
-.reveal-stage { position: relative; text-align: center; display: grid; place-items: center; gap: 10px; }
-.reveal-fx { position: absolute; inset: -40px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(53,224,230,.25), transparent 60%); filter: blur(6px); animation: pulse 1.4s infinite; }
-.reveal-fx.evolve { background: radial-gradient(circle, rgba(255,92,200,.3), transparent 60%); }
-@keyframes pulse { 0%,100%{transform:scale(.9);opacity:.6} 50%{transform:scale(1.1);opacity:1} }
-.reveal-canvas { image-rendering: pixelated; border-radius: var(--radius);
-  background: var(--bg2); border: 1px solid var(--line); position: relative; z-index: 1; }
-.reveal-canvas.hidden, .reveal-body.hidden { display: none; }
-.reveal-status { color: var(--cyan); font-family: var(--mono); letter-spacing: 1px; position: relative; z-index: 1; }
-.reveal-stage.born .reveal-canvas { animation: born 1s ease-out; box-shadow: 0 0 60px -14px var(--cyan); }
-@keyframes born { 0%{transform:scale(.3);opacity:0;filter:brightness(3)} 60%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
-.reveal-name { font-size: clamp(1.6rem, 5vw, 2.6rem); margin: 6px 0 0;
-  background: linear-gradient(90deg, var(--cyan), var(--mag)); -webkit-background-clip: text; background-clip: text; color: transparent; min-height: 1.2em; }
-.reveal-body { max-width: 520px; }
-.reveal-tags { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-.reveal-cry { color: var(--gold); font-style: italic; }
-.reveal-desc { color: var(--text); }
-.reveal-dex { color: var(--muted); font-style: italic; }
-.reveal-skills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
-.skill-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid var(--line);
-  border-radius: 20px; padding: 4px 12px; font-size: .84rem; }
-.skill-pill i { color: var(--muted); font-style: normal; font-size: .74rem; }
-
-/* ---------- raise ---------- */
-.raise-main { display: flex; gap: 20px; background: var(--panel); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 18px; margin-bottom: 16px; flex-wrap: wrap; }
-.raise-info { flex: 1; min-width: 240px; }
-.xp-bar { position: relative; height: 18px; background: var(--bg); border: 1px solid var(--line);
-  border-radius: 9px; overflow: hidden; margin: 8px 0; }
-.xp-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--cyan)); }
-.xp-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: .72rem; font-family: var(--mono); }
-.raise-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
-.action-tile { display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 16px; cursor: pointer; color: var(--text); font: inherit; transition: .15s; }
-.action-tile:hover { border-color: var(--cyan); transform: translateY(-2px); }
-.action-tile b { font-size: 1.05rem; }
-.action-tile small { color: var(--muted); }
-.action-tile.evolve { border-color: var(--mag); background: linear-gradient(180deg, #241436, var(--panel)); }
-.action-tile.disabled { opacity: .45; cursor: default; transform: none; }
-
-/* ---------- dex ---------- */
-.dex-tag { color: var(--muted); font-style: italic; }
-.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin: 14px 0; }
-.dex-card { position: relative; display: flex; gap: 12px; align-items: center; background: var(--panel);
-  border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; cursor: pointer; transition: .15s; }
-.dex-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
-.dex-card.active { border-color: var(--gold); }
-.dex-meta b { display: block; }
-.active-flag { position: absolute; top: 8px; right: 8px; background: var(--gold); color: #16110a;
-  font-size: .68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
-
-/* ---------- creature detail ---------- */
-.cd-main { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
-.cd-info { flex: 1; min-width: 240px; }
-.cd-desc { font-size: 1.02rem; }
-.cd-dex { border-left: 3px solid var(--cyan); margin: 10px 0; padding: 6px 14px; color: var(--muted); font-style: italic; background: var(--panel); border-radius: 0 8px 8px 0; }
-
-/* ---------- tournament ---------- */
-.tour-cols { display: grid; grid-template-columns: 1.2fr .8fr; gap: 20px; }
-.opp-list { display: grid; gap: 12px; }
-.opp-card { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 12px; }
-.opp-card > div { flex: 1; }
-.leaderboard { list-style: none; counter-reset: rank; margin: 0; padding: 0; }
-.leaderboard li { counter-increment: rank; display: flex; justify-content: space-between; align-items: center;
-  padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: var(--panel); }
-.leaderboard li::before { content: counter(rank); font-family: var(--mono); color: var(--muted); margin-right: 10px; min-width: 20px; }
-.leaderboard li.me { border-color: var(--gold); background: linear-gradient(180deg, #241d0e, var(--panel)); }
-.leaderboard li b { font-family: var(--mono); color: var(--gold); }
-
-/* ---------- settings ---------- */
-.settings section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
-.field { display: block; margin-bottom: 10px; }
-.field > span { display: block; color: var(--muted); font-size: .84rem; margin-bottom: 2px; }
-
-/* ---------- toast ---------- */
-.toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 20px); opacity: 0;
-  background: var(--panel2); border: 1px solid var(--cyan); color: var(--text); padding: 11px 20px;
-  border-radius: 12px; z-index: 100; transition: .3s; font-weight: 600; box-shadow: 0 10px 30px -10px #000; max-width: 90vw; text-align: center; }
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast.good { border-color: var(--green); }
-.toast.warn { border-color: var(--red); }
-.toast.born { border-color: var(--mag); box-shadow: 0 0 40px -6px var(--mag); font-size: 1.05rem; }
-
-/* ---------- responsive ---------- */
-@media (max-width: 760px) {
-  .lab-cols, .tour-cols { grid-template-columns: 1fr; }
-  .battlefield { grid-template-columns: 1fr; }
-  .vs { display: none; }
-  .combatant.enemy, .combatant.player { align-items: center; }
-  .res-item { min-width: 52px; padding: 4px 8px; }
-  .brand-sub { display: none; }
+@media (max-width:520px){
+  #app{padding:6px;}
+  #dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);}
+  .abtn{min-width:58px;}
+  .hint-line{display:none;}
 }
 
 </style>
-<div id="app" class="app"></div>
+<div id="app">
+  <div id="stage"><canvas id="game" width="480" height="352"></canvas><div id="ui"></div></div>
+  <div id="controls">
+    <div id="dpad">
+      <button class="pad up" data-dir="up" aria-label="上">▲</button>
+      <button class="pad left" data-dir="left" aria-label="左">◀</button>
+      <button class="pad center" disabled></button>
+      <button class="pad right" data-dir="right" aria-label="右">▶</button>
+      <button class="pad down" data-dir="down" aria-label="下">▼</button>
+    </div>
+    <div id="btns">
+      <button class="abtn a" data-act="confirm">はなす<br>けってい</button>
+      <button class="abtn b" data-act="cancel">とじる</button>
+      <button class="abtn m" data-act="menu">メニュー</button>
+    </div>
+  </div>
+  <p class="hint-line">操作：矢印/WASD 移動、Enter・Z 決定、Esc・X メニュー。スマホは下のボタン。</p>
+</div>
 <script>
 /* ===== config.js ===== */
 // CGC.config — 起動時の既定値（AIプロバイダの初期選択など）
@@ -555,6 +396,440 @@ CGC.data = (function () {
     ELEMENTS, ELEMENT_IDS, STRONG, effectiveness,
     RARITY, CATEGORIES, CATEGORY_IDS, labelOf, REGIONS,
   };
+})();
+
+
+/* ===== js/pixel.js ===== */
+// CGC.pixel — 手描きドット絵（文字列パターン）のデコード＆描画
+// 各スプライトは "行文字列の配列"。1文字=1ピクセル。'.' は透明。色は palette で解決。
+window.CGC = window.CGC || {};
+CGC.pixel = (function () {
+  "use strict";
+
+  // 共通パレット（スプライト用）
+  const PAL = {
+    ".": null,
+    o: "#12131a", // 輪郭/黒
+    S: "#f2c79a", // 肌
+    s: "#d79a६e", // 肌影（誤字回避のため下で上書き）
+    h: "#d8b23e", // 兜(金)
+    H: "#8f6f22", // 兜影
+    t: "#2f6fd6", // 服(青)
+    T: "#1c4b9c", // 服影
+    p: "#3a3f4b", // ズボン
+    b: "#6b4a24", // ブーツ
+    c: "#cf3b3b", // マント赤
+    w: "#f4f7ff", // 白
+    g: "#3aa657", // 緑(NPC等)
+    y: "#e8c84a", // 黄
+    r: "#c0483a", // 赤茶(屋根等)
+    m: "#7a4fb0", // 紫(魔導士)
+    k: "#20242e", // 暗灰
+    W: "#c9d2e0", // 銀/灰
+  };
+  PAL.s = "#d79a6e"; // 肌影を正しく設定
+
+  function draw(ctx, rows, x, y, scale, opts) {
+    opts = opts || {};
+    const pal = opts.palette ? Object.assign({}, PAL, opts.palette) : PAL;
+    const flip = !!opts.flipX;
+    scale = scale || 1;
+    const h = rows.length;
+    let w = 0;
+    for (const r of rows) w = Math.max(w, r.length);
+    for (let ry = 0; ry < h; ry++) {
+      const row = rows[ry];
+      for (let rx = 0; rx < row.length; rx++) {
+        const ch = row[rx];
+        const col = pal[ch];
+        if (!col) continue;
+        const dx = flip ? (w - 1 - rx) : rx;
+        ctx.fillStyle = col;
+        ctx.fillRect(x + dx * scale, y + ry * scale, scale, scale);
+      }
+    }
+    return { w, h };
+  }
+
+  function makeCanvas(rows, scale, opts) {
+    scale = scale || 3;
+    let w = 0;
+    for (const r of rows) w = Math.max(w, r.length);
+    const c = document.createElement("canvas");
+    c.width = w * scale; c.height = rows.length * scale;
+    c.className = "px-canvas";
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    draw(ctx, rows, 0, 0, scale, opts);
+    return c;
+  }
+
+  // 行長の簡易バリデーション（テスト用）
+  function validate(rows, width) {
+    const bad = [];
+    rows.forEach((r, i) => { if (r.length !== width) bad.push({ i, len: r.length }); });
+    return bad;
+  }
+
+  return { PAL, draw, makeCanvas, validate };
+})();
+
+
+/* ===== js/sprites.js ===== */
+// CGC.sprites — キャラ／オブジェクトのドット絵（16x16仮想グリッドを rect で構成）
+// 手続き描画にすることで文字数ずれの事故を防ぎ、パレット差し替えでNPCを量産できる。
+window.CGC = window.CGC || {};
+CGC.sprites = (function () {
+  "use strict";
+  const CELL = 16;
+
+  function R(ctx, ox, oy, s, x, y, w, h, col) {
+    if (!col) return;
+    ctx.fillStyle = col;
+    ctx.fillRect(ox + x * s, oy + y * s, w * s, h * s);
+  }
+
+  const HERO = {
+    helmet: "#e0b93e", helmetSh: "#9a7a24", skin: "#f2c79a", skinSh: "#d79a6e",
+    eye: "#14151d", tunic: "#2f6fd6", tunicSh: "#1c4b9c", cape: "#cf3b3b",
+    pants: "#3a3f4b", boot: "#6b4a24", outline: "#14151d",
+  };
+
+  // dir: 'down'|'up'|'left'|'right'  frame: 0|1
+  function drawHero(ctx, ox, oy, s, dir, frame, palOverride) {
+    const p = Object.assign({}, HERO, palOverride);
+    const flip = dir === "left";
+    const d = flip ? "right" : dir;
+    // 影
+    R(ctx, ox, oy, s, 4, 15, 8, 1, "rgba(0,0,0,.18)");
+    // 兜
+    R(ctx, ox, oy, s, 5, 1, 6, 1, p.helmet);
+    R(ctx, ox, oy, s, 4, 2, 8, 2, p.helmet);
+    R(ctx, ox, oy, s, 4, 4, 8, 1, p.helmetSh);
+    // 頭
+    if (d === "up") {
+      R(ctx, ox, oy, s, 4, 5, 8, 3, p.helmet);
+      R(ctx, ox, oy, s, 4, 7, 8, 1, p.helmetSh);
+    } else {
+      R(ctx, ox, oy, s, 5, 5, 6, 3, p.skin);
+      R(ctx, ox, oy, s, 5, 7, 6, 1, p.skinSh);
+      if (d === "down") {
+        R(ctx, ox, oy, s, 6, 6, 1, 1, p.eye);
+        R(ctx, ox, oy, s, 9, 6, 1, 1, p.eye);
+      } else { // right(またはleftを反転)
+        R(ctx, ox, oy, s, 9, 6, 1, 1, p.eye);
+      }
+    }
+    // 胴
+    const torso = d === "up" ? p.cape : p.tunic;
+    R(ctx, ox, oy, s, 4, 8, 8, 5, torso);
+    if (d === "up") { R(ctx, ox, oy, s, 7, 8, 1, 5, "#a82f2f"); }
+    else { R(ctx, ox, oy, s, 7, 8, 2, 5, p.tunicSh); }
+    // マント（横向き時は背中側に）
+    if (d === "right") R(ctx, ox, oy, s, 3, 8, 1, 4, p.cape);
+    // 腕
+    if (d === "down") {
+      R(ctx, ox, oy, s, 3, 9, 1, 3, p.skin);
+      R(ctx, ox, oy, s, 12, 9, 1, 3, p.skin);
+    } else if (d === "up") {
+      R(ctx, ox, oy, s, 3, 9, 1, 3, p.cape);
+      R(ctx, ox, oy, s, 12, 9, 1, 3, p.cape);
+    } else {
+      R(ctx, ox, oy, s, 11, 9, 2, 3, p.skin); // 前腕
+    }
+    // 脚（frameで歩行）
+    const a = frame ? 1 : 0, b = frame ? 0 : 1;
+    R(ctx, ox, oy, s, 5, 13, 2, 2 + a, p.pants);
+    R(ctx, ox, oy, s, 9, 13, 2, 2 + b, p.pants);
+    R(ctx, ox, oy, s, 5, 15 + a, 2, 1, p.boot);
+    R(ctx, ox, oy, s, 9, 15 + b, 2, 1, p.boot);
+
+    if (flip) mirrorCell(ctx, ox, oy, s);
+  }
+
+  // NPC（ローブ＋頭）。palで職業表現（村人/科学者/長老/衛兵など）
+  const NPC = { robe: "#3aa657", robeSh: "#2b7d41", skin: "#f2c79a", skinSh: "#d79a6e",
+    hair: "#5a3a1c", eye: "#14151d", hat: null };
+  function drawNpc(ctx, ox, oy, s, dir, frame, palOverride) {
+    const p = Object.assign({}, NPC, palOverride);
+    const flip = dir === "left";
+    const d = flip ? "right" : dir;
+    R(ctx, ox, oy, s, 4, 15, 8, 1, "rgba(0,0,0,.18)");
+    // 髪/帽子
+    if (p.hat) { R(ctx, ox, oy, s, 4, 1, 8, 3, p.hat); R(ctx, ox, oy, s, 3, 4, 10, 1, p.hat); }
+    else { R(ctx, ox, oy, s, 4, 2, 8, 2, p.hair); }
+    // 頭
+    if (d === "up") { R(ctx, ox, oy, s, 4, 4, 8, 3, p.hair); }
+    else {
+      R(ctx, ox, oy, s, 5, 4, 6, 4, p.skin);
+      R(ctx, ox, oy, s, 5, 7, 6, 1, p.skinSh);
+      if (d === "down") { R(ctx, ox, oy, s, 6, 5, 1, 1, p.eye); R(ctx, ox, oy, s, 9, 5, 1, 1, p.eye); }
+      else { R(ctx, ox, oy, s, 9, 5, 1, 1, p.eye); }
+    }
+    // ローブ
+    R(ctx, ox, oy, s, 4, 8, 8, 6, p.robe);
+    R(ctx, ox, oy, s, 4, 8, 2, 6, p.robeSh);
+    R(ctx, ox, oy, s, 4, 13, 8, 1, p.robeSh);
+    // 裾（歩行で揺れ）
+    const a = frame ? 1 : 0;
+    R(ctx, ox, oy, s, 5, 14, 2, 1 + a, p.robe);
+    R(ctx, ox, oy, s, 9, 14, 2, 2 - a, p.robe);
+    if (flip) mirrorCell(ctx, ox, oy, s);
+  }
+
+  // 16x16セルを水平反転（left向き用）
+  function mirrorCell(ctx, ox, oy, s) {
+    const size = CELL * s;
+    const img = ctx.getImageData(ox, oy, size, size);
+    ctx.save();
+    ctx.putImageData(flipImageData(img), ox, oy);
+    ctx.restore();
+  }
+  function flipImageData(img) {
+    const { width: w, height: h, data } = img;
+    const out = new ImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const si = (y * w + x) * 4, di = (y * w + (w - 1 - x)) * 4;
+        out.data[di] = data[si]; out.data[di + 1] = data[si + 1];
+        out.data[di + 2] = data[si + 2]; out.data[di + 3] = data[si + 3];
+      }
+    }
+    return out;
+  }
+
+  // キャラ用キャンバス生成（メニュー等）
+  function makeCanvas(kind, dir, frame, scale, pal) {
+    scale = scale || 3;
+    const c = document.createElement("canvas");
+    c.width = CELL * scale; c.height = CELL * scale;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    (kind === "npc" ? drawNpc : drawHero)(ctx, 0, 0, scale, dir || "down", frame || 0, pal);
+    return c;
+  }
+
+  // NPCパレット・プリセット
+  const PRESETS = {
+    villager: { robe: "#3aa657", robeSh: "#2b7d41", hair: "#5a3a1c" },
+    villager2: { robe: "#c56b3a", robeSh: "#9a4f28", hair: "#2b2b2b" },
+    scientist: { robe: "#e6ebf2", robeSh: "#b9c2d0", hair: "#3a3f4b", hat: null },
+    elder: { robe: "#7a4fb0", robeSh: "#5a3888", hair: "#d8d8d8" },
+    guard: { robe: "#8a94a6", robeSh: "#5f6a78", hair: "#3a2a18", hat: "#8a94a6" },
+    girl: { robe: "#e06aa0", robeSh: "#b04a7c", hair: "#8a5a2a" },
+  };
+
+  return { CELL, drawHero, drawNpc, makeCanvas, mirrorCell, PRESETS };
+})();
+
+
+/* ===== js/tiles.js ===== */
+// CGC.tiles — 16x16タイルのアトラスを手続き生成し、マップ描画に blit する
+window.CGC = window.CGC || {};
+CGC.tiles = (function () {
+  "use strict";
+  const T = 16;
+
+  // タイルID
+  const ID = {
+    GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, TREE: 4, ROCK: 5, FLOOR: 6, WALL: 7,
+    ROOF: 8, ROOF2: 9, DOOR: 10, SAND: 11, BRIDGE: 12, DFLOOR: 13, DWALL: 14,
+    STAIRS: 15, SIGN: 16, CHEST: 17, CHESTO: 18, FENCE: 19, FLOWER: 20, TGRASS: 21,
+    COUNTER: 22, INNBED: 23, PORTAL: 24,
+  };
+  const COUNT = 25;
+
+  const PASS = {}; [0, 1, 2, 6, 10, 11, 12, 13, 15, 18, 20, 21, 24].forEach((i) => (PASS[i] = true));
+  const ENC = {}; [0, 1, 11, 13, 21].forEach((i) => (ENC[i] = true)); // 高エンカウント寄りタイル
+
+  let atlas = null;
+
+  function px(ctx, ox, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(ox + x, y, w, h); }
+
+  function paint(ctx, ox, id) {
+    const rnd = mulberry(id * 9301 + 49297);
+    switch (id) {
+      case ID.GRASS:
+      case ID.GRASS2: {
+        px(ctx, ox, 0, 0, T, T, "#4c9a4e");
+        px(ctx, ox, 0, 0, T, T, "#4c9a4e");
+        for (let i = 0; i < (id === ID.GRASS2 ? 10 : 5); i++) {
+          const x = (rnd() * 15) | 0, y = (rnd() * 15) | 0;
+          px(ctx, ox, x, y, 1, 2, rnd() < 0.5 ? "#3f8842" : "#5aad5c");
+        }
+        break;
+      }
+      case ID.TGRASS: {
+        px(ctx, ox, 0, 0, T, T, "#3f8a44");
+        for (let i = 0; i < 14; i++) { const x = (rnd() * 15) | 0, y = 4 + ((rnd() * 10) | 0); px(ctx, ox, x, y, 1, 16 - y, rnd() < 0.5 ? "#357539" : "#57a85a"); }
+        break;
+      }
+      case ID.FLOWER: {
+        paint(ctx, ox, ID.GRASS);
+        const cols = ["#e85d75", "#ffd23c", "#f4f7ff", "#8a5cff"];
+        for (let i = 0; i < 3; i++) { const x = 2 + ((rnd() * 12) | 0), y = 2 + ((rnd() * 12) | 0); px(ctx, ox, x, y, 2, 2, cols[(rnd() * cols.length) | 0]); }
+        break;
+      }
+      case ID.PATH: {
+        px(ctx, ox, 0, 0, T, T, "#c9a86a");
+        for (let i = 0; i < 8; i++) { const x = (rnd() * 15) | 0, y = (rnd() * 15) | 0; px(ctx, ox, x, y, 1, 1, rnd() < 0.5 ? "#b8965a" : "#d8bd82"); }
+        break;
+      }
+      case ID.SAND: {
+        px(ctx, ox, 0, 0, T, T, "#e0cf94");
+        for (let i = 0; i < 6; i++) { const x = (rnd() * 15) | 0, y = (rnd() * 15) | 0; px(ctx, ox, x, y, 1, 1, "#cbb87a"); }
+        break;
+      }
+      case ID.WATER: {
+        px(ctx, ox, 0, 0, T, T, "#2f7fd0");
+        px(ctx, ox, 0, 3, T, 2, "#3f92e0");
+        px(ctx, ox, 0, 10, T, 2, "#2a72c0");
+        for (let i = 0; i < 3; i++) { const y = 2 + i * 5; px(ctx, ox, 2 + ((rnd() * 6) | 0), y, 3, 1, "#8fc4f5"); px(ctx, ox, 9 + ((rnd() * 4) | 0), y + 2, 2, 1, "#8fc4f5"); }
+        break;
+      }
+      case ID.BRIDGE: {
+        px(ctx, ox, 0, 0, T, T, "#8a5a2e");
+        for (let y = 0; y < 16; y += 4) px(ctx, ox, 0, y, T, 1, "#6b4420");
+        px(ctx, ox, 0, 0, 1, T, "#6b4420"); px(ctx, ox, 15, 0, 1, T, "#6b4420");
+        break;
+      }
+      case ID.TREE: {
+        paint(ctx, ox, ID.GRASS);
+        px(ctx, ox, 6, 9, 4, 6, "#6b4420"); // 幹
+        px(ctx, ox, 2, 1, 12, 9, "#2f7a3a"); // 樹冠
+        px(ctx, ox, 3, 0, 10, 3, "#3c9349");
+        for (let i = 0; i < 8; i++) px(ctx, ox, 2 + ((rnd() * 11) | 0), 1 + ((rnd() * 8) | 0), 1, 1, "#256030");
+        break;
+      }
+      case ID.ROCK: {
+        paint(ctx, ox, ID.GRASS);
+        px(ctx, ox, 3, 5, 10, 9, "#8a8f98");
+        px(ctx, ox, 4, 3, 8, 3, "#9aa0aa");
+        px(ctx, ox, 3, 12, 10, 2, "#6f747d");
+        break;
+      }
+      case ID.FLOOR: {
+        px(ctx, ox, 0, 0, T, T, "#b98a52");
+        for (let y = 0; y < 16; y += 4) px(ctx, ox, 0, y, T, 1, "#9a713f");
+        for (let y = 0; y < 16; y += 8) px(ctx, ox, 8, y, 1, 4, "#9a713f");
+        break;
+      }
+      case ID.WALL: {
+        px(ctx, ox, 0, 0, T, T, "#b5543f");
+        for (let y = 0; y < 16; y += 4) px(ctx, ox, 0, y, T, 1, "#8f3f2f");
+        for (let y = 0; y < 16; y += 8) { px(ctx, ox, 4, y, 1, 4, "#8f3f2f"); px(ctx, ox, 12, y + 4, 1, 4, "#8f3f2f"); }
+        break;
+      }
+      case ID.ROOF: {
+        px(ctx, ox, 0, 0, T, T, "#c8443f");
+        for (let y = 0; y < 16; y += 4) px(ctx, ox, 0, y, T, 2, "#a83630");
+        break;
+      }
+      case ID.ROOF2: { // 屋根の頂
+        px(ctx, ox, 0, 0, T, T, "#e0e6ee");
+        px(ctx, ox, 0, 6, T, 4, "#c8443f");
+        px(ctx, ox, 0, 5, T, 1, "#8f3f2f");
+        break;
+      }
+      case ID.DOOR: {
+        px(ctx, ox, 0, 0, T, T, "#8f3f2f");
+        px(ctx, ox, 3, 2, 10, 14, "#5a3418");
+        px(ctx, ox, 4, 3, 8, 13, "#7a4a24");
+        px(ctx, ox, 10, 9, 1, 2, "#e0b93e"); // ノブ
+        break;
+      }
+      case ID.FENCE: {
+        paint(ctx, ox, ID.GRASS);
+        px(ctx, ox, 1, 4, 14, 2, "#8a5a2e");
+        px(ctx, ox, 2, 2, 2, 12, "#7a4a24"); px(ctx, ox, 12, 2, 2, 12, "#7a4a24");
+        break;
+      }
+      case ID.SIGN: {
+        paint(ctx, ox, ID.GRASS);
+        px(ctx, ox, 7, 8, 2, 7, "#6b4420");
+        px(ctx, ox, 2, 2, 12, 7, "#a5733e");
+        px(ctx, ox, 3, 4, 10, 1, "#5a3418"); px(ctx, ox, 3, 6, 8, 1, "#5a3418");
+        break;
+      }
+      case ID.CHEST:
+      case ID.CHESTO: {
+        paint(ctx, ox, ID.FLOOR);
+        px(ctx, ox, 3, 6, 10, 8, "#8a5a2e");
+        px(ctx, ox, 3, 6, 10, 3, id === ID.CHESTO ? "#5a3418" : "#a5733e");
+        px(ctx, ox, 2, 8, 12, 1, "#e0b93e");
+        px(ctx, ox, 7, 8, 2, 3, "#e0b93e");
+        if (id === ID.CHESTO) px(ctx, ox, 4, 4, 8, 3, "#20242e"); // 開いた中身の影
+        break;
+      }
+      case ID.DFLOOR: {
+        px(ctx, ox, 0, 0, T, T, "#3a3d47");
+        for (let i = 0; i < 6; i++) px(ctx, ox, (rnd() * 15) | 0, (rnd() * 15) | 0, 1, 1, "#2e313a");
+        px(ctx, ox, 0, 0, T, 1, "#31343d");
+        break;
+      }
+      case ID.DWALL: {
+        px(ctx, ox, 0, 0, T, T, "#565b68");
+        for (let y = 0; y < 16; y += 4) px(ctx, ox, 0, y, T, 1, "#3f434e");
+        for (let y = 0; y < 16; y += 8) { px(ctx, ox, 5, y, 1, 4, "#3f434e"); px(ctx, ox, 11, y + 4, 1, 4, "#3f434e"); }
+        px(ctx, ox, 0, 0, T, 2, "#6a7080");
+        break;
+      }
+      case ID.STAIRS: {
+        px(ctx, ox, 0, 0, T, T, "#3a3d47");
+        for (let i = 0; i < 4; i++) { px(ctx, ox, i * 2, i * 4, 16 - i * 2, 4, i % 2 ? "#6a7080" : "#565b68"); }
+        break;
+      }
+      case ID.COUNTER: {
+        px(ctx, ox, 0, 0, T, T, "#b98a52");
+        px(ctx, ox, 0, 0, T, 5, "#8a5a2e");
+        px(ctx, ox, 0, 5, T, 1, "#6b4420");
+        break;
+      }
+      case ID.INNBED: {
+        paint(ctx, ox, ID.FLOOR);
+        px(ctx, ox, 2, 3, 12, 11, "#e0e6ee");
+        px(ctx, ox, 2, 3, 12, 4, "#c8443f"); // 枕/布団
+        px(ctx, ox, 2, 3, 12, 1, "#a83630");
+        break;
+      }
+      case ID.PORTAL: {
+        paint(ctx, ox, ID.DFLOOR);
+        px(ctx, ox, 4, 2, 8, 12, "#7a4fb0");
+        px(ctx, ox, 6, 4, 4, 8, "#c9a0ff");
+        break;
+      }
+      default:
+        px(ctx, ox, 0, 0, T, T, "#ff00ff");
+    }
+  }
+
+  function mulberry(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function init() {
+    if (atlas) return atlas;
+    atlas = document.createElement("canvas");
+    atlas.width = COUNT * T; atlas.height = T;
+    const ctx = atlas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    for (let id = 0; id < COUNT; id++) paint(ctx, id * T, id);
+    return atlas;
+  }
+
+  // マップ描画へタイルを転写（size = 画面上のタイルサイズpx）
+  function blit(ctx, id, dx, dy, size) {
+    if (!atlas) init();
+    ctx.drawImage(atlas, id * T, 0, T, T, dx, dy, size, size);
+  }
+
+  return { ID, COUNT, T, PASS, ENC, init, blit,
+    pass: (id) => !!PASS[id], enc: (id) => !!ENC[id] };
 })();
 
 
@@ -1098,1144 +1373,1300 @@ window.CGC = window.CGC || {}; CGC.ai = CGC.ai || {};
 })();
 
 
+/* ===== js/combat.js ===== */
+// CGC.combat — 戦闘の数値・呪文/道具テーブル・バトラー生成・ダメージ計算
+window.CGC = window.CGC || {};
+CGC.combat = (function () {
+  "use strict";
+  const U = CGC.util, D = CGC.data, CR = CGC.creature;
+
+  // 主人公の呪文（じゅもん）
+  const SKILLS = {
+    hoimi: { id: "hoimi", name: "ホイミ", mp: 3, kind: "heal", power: 34, target: "ally", desc: "味方1体のHPを回復" },
+    spark: { id: "spark", name: "スパーク", mp: 2, kind: "attack", element: "Thunder", power: 20, target: "enemy", desc: "雷属性の攻撃呪文" },
+    mera: { id: "mera", name: "メラ", mp: 3, kind: "attack", element: "Fire", power: 28, target: "enemy", desc: "火属性の攻撃呪文" },
+    behoimi: { id: "behoimi", name: "ベホイミ", mp: 6, kind: "heal", power: 75, target: "ally", desc: "HPを大きく回復" },
+  };
+  // 道具（どうぐ）
+  const ITEMS = {
+    herb: { id: "herb", name: "やくそう", kind: "heal", power: 30, target: "ally", desc: "HPを30回復" },
+    potion: { id: "potion", name: "回復ポッド", kind: "heal", power: 70, target: "ally", desc: "HPを70回復" },
+    ether: { id: "ether", name: "まほうの水", kind: "mp", power: 12, target: "ally", desc: "MPを12回復" },
+  };
+
+  // 主人公→バトラー
+  function heroBattler(hero) {
+    return {
+      kind: "hero", name: hero.name, ref: hero,
+      hp: hero.hp, maxhp: hero.maxhp, mp: hero.mp, maxmp: hero.maxmp,
+      atk: hero.atk, def: hero.def, agi: hero.agi, element: null,
+      skills: (hero.skills || []).map((id) => SKILLS[id]).filter(Boolean),
+      alive: hero.hp > 0, defending: false,
+    };
+  }
+  // クリーチャー→バトラー（味方/敵共通）
+  function creatureBattler(c, kind) {
+    return {
+      kind: kind || "ally", name: c.name, ref: c,
+      hp: c.hp != null ? c.hp : CR.maxHp(c), maxhp: CR.maxHp(c), mp: 0, maxmp: 0,
+      atk: CR.stat(c, "atk"), def: CR.stat(c, "def"), agi: CR.stat(c, "spd"),
+      element: c.element,
+      // クリーチャー技はMP不要。攻撃/特殊/補助。
+      skills: (c.skills || []).map((s) => ({
+        name: s.name, mp: 0, element: s.element,
+        kind: s.kind === "buff" ? "buff" : (s.kind === "special" ? "attack" : s.kind),
+        power: s.power, target: s.kind === "buff" ? "self" : "enemy", special: s.kind === "special",
+      })),
+      alive: (c.hp != null ? c.hp : 1) > 0, defending: false,
+    };
+  }
+
+  function physical(att, def) {
+    const base = att.atk * 0.62 - (def.def * (def.defending ? 0.5 : 0.28));
+    const v = 0.85 + Math.random() * 0.2;
+    return Math.max(1, Math.round(Math.max(att.atk * 0.18, base) * v));
+  }
+  function spell(att, def, sk) {
+    const eff = D.effectiveness(sk.element, def.element);
+    const stab = att.element && sk.element === att.element ? 1.15 : 1;
+    const sp = sk.special ? 1.12 : 1;
+    const base = sk.power + att.atk * 0.32 - (def.def * (def.defending ? 0.28 : 0.16));
+    const v = 0.9 + Math.random() * 0.18;
+    return { dmg: Math.max(1, Math.round(Math.max(sk.power * 0.4, base) * eff * stab * sp * v)), eff };
+  }
+  function tryFlee(party, enemies) {
+    const pa = avg(party, "agi"), ea = avg(enemies, "agi");
+    return Math.random() < U.clamp(0.45 + (pa - ea) / (ea + 1) * 0.4, 0.15, 0.92);
+  }
+  function avg(arr, k) { const a = arr.filter((x) => x.alive); return a.length ? a.reduce((s, x) => s + x[k], 0) / a.length : 0; }
+
+  return { SKILLS, ITEMS, heroBattler, creatureBattler, physical, spell, tryFlee };
+})();
+
+
+/* ===== js/entities.js ===== */
+// CGC.entities — 主人公モデルと成長（EXP/レベル/呪文習得）
+window.CGC = window.CGC || {};
+CGC.entities = (function () {
+  "use strict";
+  const U = CGC.util, CR = CGC.creature;
+
+  // レベルで覚える呪文
+  const LEARN = { 3: "hoimi", 5: "mera", 8: "behoimi" };
+
+  function createHero(name) {
+    return {
+      name: name || "レン", level: 1, exp: 0,
+      maxhp: 30, hp: 30, maxmp: 8, mp: 8,
+      atk: 12, def: 8, agi: 10, gold: 30,
+      skills: ["spark"], items: { herb: 3 },
+    };
+  }
+
+  function expToNext(level) { return Math.round(level * level * 7 + level * 9 + 6); }
+
+  function addExp(hero, amount) {
+    const events = [];
+    hero.exp += amount;
+    let guard = 0;
+    while (hero.exp >= expToNext(hero.level) && guard++ < 50) {
+      hero.exp -= expToNext(hero.level);
+      hero.level += 1;
+      const dhp = 5 + Math.floor(Math.random() * 4);
+      const dmp = 2 + Math.floor(Math.random() * 2);
+      const datk = 2 + Math.floor(Math.random() * 2);
+      const ddef = 1 + Math.floor(Math.random() * 2);
+      const dagi = 1 + Math.floor(Math.random() * 2);
+      hero.maxhp += dhp; hero.hp += dhp;
+      hero.maxmp += dmp; hero.mp += dmp;
+      hero.atk += datk; hero.def += ddef; hero.agi += dagi;
+      events.push({ type: "levelup", level: hero.level });
+      const learn = LEARN[hero.level];
+      if (learn && !hero.skills.includes(learn)) { hero.skills.push(learn); events.push({ type: "learn", skill: learn }); }
+    }
+    return events;
+  }
+
+  // 戦闘勝利: 主人公とパーティのクリーチャーへEXPを配分
+  function gainExp(state, amount) {
+    const events = [];
+    addExp(state.hero, amount).forEach((e) => events.push(Object.assign({ who: state.hero.name }, e)));
+    (state.party || []).forEach((c) => {
+      const evs = CR.addXp(c, Math.round(amount * 0.9));
+      evs.forEach((e) => { if (e.type === "levelup") events.push({ type: "clevelup", who: c.name, level: e.level }); if (e.type === "canEvolve") events.push({ type: "canEvolve", who: c.name, ref: c }); });
+    });
+    return events;
+  }
+
+  // 道具
+  function addItem(hero, id, n) { hero.items[id] = (hero.items[id] || 0) + (n || 1); }
+  function useItem(hero, id) { if (hero.items[id] > 0) { hero.items[id]--; if (hero.items[id] <= 0) delete hero.items[id]; return true; } return false; }
+
+  function healFull(state) {
+    state.hero.hp = state.hero.maxhp; state.hero.mp = state.hero.maxmp;
+    (state.party || []).forEach((c) => { c.hp = CR.maxHp(c); });
+  }
+  function partyWiped(state) {
+    return state.hero.hp <= 0; // 主人公が倒れたら全滅扱い（DQ準拠）
+  }
+
+  return { createHero, expToNext, addExp, gainExp, addItem, useItem, healFull, partyWiped, LEARN };
+})();
+
+
+/* ===== js/maps.js ===== */
+// CGC.maps — マップ生成（プログラム構築）＋NPC・ワープ・宝箱・エンカウント定義
+window.CGC = window.CGC || {};
+CGC.maps = (function () {
+  "use strict";
+  const ID = CGC.tiles.ID;
+
+  function grid(w, h, fill) { return new Array(w * h).fill(fill); }
+  function set(t, w, x, y, id) { if (x < 0 || y < 0 || x >= w || y * w + x >= t.length) return; t[y * w + x] = id; }
+  function fillRect(t, w, x, y, rw, rh, id) { for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) set(t, w, x + i, y + j, id); }
+  function border(t, w, h, id) { for (let x = 0; x < w; x++) { set(t, w, x, 0, id); set(t, w, x, h - 1, id); } for (let y = 0; y < h; y++) { set(t, w, 0, y, id); set(t, w, w - 1, y, id); } }
+  // 建物: 屋根2段＋壁1段、中央にドア。ドア座標を返す。
+  function building(t, w, x, y, bw, id) {
+    fillRect(t, w, x, y, bw, 2, ID.ROOF);
+    fillRect(t, w, x, y + 2, bw, 1, ID.WALL);
+    const dx = x + ((bw / 2) | 0);
+    set(t, w, dx, y + 2, ID.DOOR);
+    return { x: dx, y: y + 2, front: { x: dx, y: y + 3 } };
+  }
+
+  // ---------------- 町 ----------------
+  function buildTown() {
+    const w = 22, h = 17;
+    const t = grid(w, h, ID.GRASS);
+    // 装飾グラス/花
+    [[3, 6], [6, 12], [12, 6], [17, 11], [9, 8], [15, 13]].forEach(([x, y]) => set(t, w, x, y, ID.FLOWER));
+    border(t, w, h, ID.TREE);
+    // 建物
+    const inn = building(t, w, 2, 2, 5, "inn");
+    const shop = building(t, w, 9, 2, 5, "shop");
+    const lab = building(t, w, 15, 2, 5, "lab");
+    const elder = building(t, w, 3, 9, 5, "elder");
+    // 広場の道
+    fillRect(t, w, 10, 6, 2, 9, ID.PATH);
+    fillRect(t, w, 4, 12, 14, 1, ID.PATH);
+    fillRect(t, w, 5, 5, 2, 2, ID.WATER); // 井戸っぽい水場
+    set(t, w, 10, 8, ID.SIGN);
+    // 南ゲート（フィールドへ）
+    set(t, w, 10, h - 1, ID.PATH); set(t, w, 11, h - 1, ID.PATH);
+
+    const npcs = [
+      npc("innkeeper", inn.front.x, inn.front.y, "down", "villager2", "宿屋の主人",
+        ["ようこそ宿屋へ。", "10ゴールドで ゆっくり休んでいくかい？"], { service: "inn", cost: 10 }),
+      npc("shopkeep", shop.front.x, shop.front.y, "down", "villager", "道具屋",
+        ["やあ研究員さん。", "冒険の備えは道具屋で！"], { service: "shop" }),
+      npc("mina", lab.front.x, lab.front.y, "down", "scientist", "研究員ミナ",
+        ["ここはCGCの生成ラボ。", "集めたInfo Keyから、あなただけの相棒クリーチャーを生成できる。", "…設計を始める？"], { service: "lab" }),
+      npc("elder", elder.front.x, elder.front.y, "down", "elder", "長老",
+        ["よく来た、若きCGC研究員よ。", "東の荒野の先、廃研究所に暴走個体が巣くっておる。", "村はもう限界じゃ。どうか あれを鎮めてくれ。", "まずはラボで相棒を生成し、東へ向かうがよい。"], { service: "elder", flag: "quest" }),
+      npc("girl", 7, 8, "down", "girl", "村の少女",
+        ["クリーチャーって こわい…", "でも おにいちゃんのは やさしい顔してるね。"], {}),
+      npc("villager", 14, 10, "left", "villager", "村人",
+        ["草むらでは 野生のクリーチャーに よく出くわす。", "戦う前に ラボで相棒を作るといい。"], {}),
+      npc("guard", 10, 14, "down", "guard", "門番",
+        ["この先は東の荒野。", "気をつけてな。倒れても……主人公が生きていれば 村に戻される。"], {}),
+    ];
+    const warps = [{ x: 10, y: h - 1, to: "field", tx: 15, ty: 1 }, { x: 11, y: h - 1, to: "field", tx: 15, ty: 1 }];
+    return { id: "town", name: "リンド前哨村", type: "town", w, h, tiles: t, encRate: 0, npcs, warps, chests: [] };
+  }
+
+  // ---------------- フィールド ----------------
+  function buildField() {
+    const w = 30, h = 24;
+    const t = grid(w, h, ID.GRASS);
+    // 変化のあるグラス
+    for (let i = 0; i < 120; i++) set(t, w, (Math.random() * w) | 0, (Math.random() * h) | 0, ID.GRASS2);
+    // 林
+    const trees = [[3, 4], [4, 4], [5, 5], [8, 3], [20, 4], [22, 5], [25, 8], [6, 18], [7, 19], [3, 14], [24, 16], [26, 18], [12, 20], [18, 19]];
+    trees.forEach(([x, y]) => { set(t, w, x, y, ID.TREE); set(t, w, x + 1, y, ID.TREE); });
+    // 湖と橋
+    fillRect(t, w, 10, 9, 6, 4, ID.WATER);
+    set(t, w, 12, 9, ID.BRIDGE); set(t, w, 12, 10, ID.BRIDGE); set(t, w, 12, 11, ID.BRIDGE); set(t, w, 12, 12, ID.BRIDGE);
+    // 岩
+    [[16, 6], [21, 14], [8, 12], [27, 12]].forEach(([x, y]) => set(t, w, x, y, ID.ROCK));
+    // 背の高い草（高エンカウント）
+    fillRect(t, w, 18, 8, 5, 4, ID.TGRASS);
+    fillRect(t, w, 4, 8, 4, 3, ID.TGRASS);
+    // 道：北ゲート→南、東の出口へ
+    fillRect(t, w, 15, 0, 1, 16, ID.PATH);
+    fillRect(t, w, 15, 15, 14, 1, ID.PATH);
+    border(t, w, h, ID.TREE);
+    // 出入口の開口
+    set(t, w, 15, 0, ID.PATH);
+    set(t, w, w - 1, 15, ID.STAIRS); // 東：ダンジョンへ
+    // 看板・宝箱
+    set(t, w, 16, 2, ID.SIGN);
+    set(t, w, 6, 20, ID.CHEST);
+    const npcs = [
+      npc("sign_field", 16, 2, "down", null, "立て札",
+        ["→ 東 廃研究所　　↑ 北 リンド前哨村", "この先 危険。相棒とともに進め。"], { readonly: true }),
+      npc("wanderer", 20, 18, "up", "villager2", "はぐれ研究員",
+        ["俺は逃げてきた…あの工場の奥にいる個体は 普通じゃない。", "属性の相性を突け。弱点を突けば ダメージが伸びる。"], {}),
+    ];
+    const warps = [
+      { x: 15, y: 0, to: "town", tx: 10, ty: h_townExitY() }, // 北→町
+      { x: w - 1, y: 15, to: "dungeon", tx: 1, ty: 9 },        // 東→ダンジョン
+    ];
+    const chests = [{ id: "field_c1", x: 6, y: 20, gold: 40, item: "herb", n: 2 }];
+    const enc = { rate: 0.12, tier: 1, level: [2, 4], elements: ["Nature", "Water", "Earth", "Wind", "Ice"] };
+    return { id: "field", name: "東の荒野", type: "field", w, h, tiles: t, encRate: enc.rate, encounter: enc, npcs, warps, chests };
+  }
+  function h_townExitY() { return 15; } // 町に戻る位置（南ゲート付近）
+
+  // ---------------- ダンジョン ----------------
+  function buildDungeon() {
+    const w = 21, h = 19;
+    const t = grid(w, h, ID.DWALL);
+    // 通路と部屋を掘る
+    fillRect(t, w, 1, 8, 6, 3, ID.DFLOOR);   // 入口部屋（西）
+    fillRect(t, w, 6, 9, 8, 1, ID.DFLOOR);   // 東西通路
+    fillRect(t, w, 9, 3, 3, 12, ID.DFLOOR);  // 南北通路
+    fillRect(t, w, 13, 2, 6, 5, ID.DFLOOR);  // 宝物庫（北東）
+    fillRect(t, w, 13, 12, 6, 5, ID.DFLOOR); // ボス部屋（南東）
+    fillRect(t, w, 12, 4, 2, 1, ID.DFLOOR);
+    fillRect(t, w, 12, 14, 2, 1, ID.DFLOOR);
+    fillRect(t, w, 6, 8, 1, 3, ID.DFLOOR);
+    // 入口（フィールドへ戻る階段）
+    set(t, w, 1, 9, ID.STAIRS);
+    // 宝箱
+    set(t, w, 15, 3, ID.CHEST); set(t, w, 17, 4, ID.CHEST);
+    // ボスの間：ポータル演出
+    set(t, w, 16, 14, ID.PORTAL);
+    const npcs = [
+      npc("boss", 16, 15, "up", null, "暴走個体",
+        ["…ザザ…ッ…【制御信号 途絶】…", "巨大な影が こちらを睨んでいる——！"], { boss: true }),
+      npc("sign_dun", 8, 9, "down", null, "警告板",
+        ["【CGC廃棄区画】無許可の立ち入りを禁ず。", "…インクの上から、爪痕で消されている。"], { readonly: true }),
+    ];
+    const warps = [{ x: 1, y: 9, to: "field", tx: 28, ty: 15 }];
+    const chests = [
+      { id: "dun_c1", x: 15, y: 3, gold: 80, item: "potion", n: 1 },
+      { id: "dun_c2", x: 17, y: 4, gold: 0, item: "ether", n: 2 },
+    ];
+    const enc = { rate: 0.16, tier: 2, level: [4, 7], elements: ["Metal", "Dark", "Thunder", "Toxic", "Fire"] };
+    return { id: "dungeon", name: "廃研究所", type: "dungeon", w, h, tiles: t, encRate: enc.rate, encounter: enc, npcs, warps, chests };
+  }
+
+  function npc(id, x, y, dir, preset, name, pages, opts) {
+    return Object.assign({ id, x, y, dir, preset, name, pages }, opts || {});
+  }
+
+  // ボスクリーチャー（固定）
+  function makeBoss() {
+    return CGC.creature.create({
+      name: "暴走個体ゲノス", type: "闇/鋼・竜型", element: "Dark", element2: "Metal", form: "Draconic",
+      personality: "獰猛", rarity: "Legendary",
+      description: "制御を失い、廃研究所に巣くう巨大個体。CGCチップは砕け、暴走の核だけが脈打っている。",
+      dexText: "暴走事件の生き残り。組織の実験体か——。",
+      cry: "ガアアアッ！！",
+      base: { hp: 120, atk: 34, def: 24, spd: 20 },
+      level: 8, evolveLevel: 99,
+      skills: [
+        { name: "ダークネイル", element: "Dark", power: 60, kind: "attack" },
+        { name: "メタルクラッシュ", element: "Metal", power: 55, kind: "attack" },
+        { name: "オーバーロード", element: "Thunder", power: 70, kind: "special" },
+      ],
+      spriteSeed: 0xB055C0DE,
+    });
+  }
+
+  const _cache = {};
+  function get(id) {
+    if (_cache[id]) return _cache[id];
+    const m = id === "town" ? buildTown() : id === "field" ? buildField() : id === "dungeon" ? buildDungeon() : buildTown();
+    _cache[id] = m;
+    return m;
+  }
+  function reset() { for (const k in _cache) delete _cache[k]; }
+
+  return { get, reset, makeBoss, tile: (m, x, y) => m.tiles[y * m.w + x] };
+})();
+
+
+/* ===== js/input.js ===== */
+// CGC.input — キーボード＋タッチ入力。方向は「押しっぱなし(held)」、決定等は「エッジ」。
+window.CGC = window.CGC || {};
+CGC.input = (function () {
+  "use strict";
+  const DIRK = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
+  const dirStack = [];
+  let onEdge = null;
+
+  function emit(a) { if (onEdge) onEdge(a); }
+  function addDir(d) { if (!dirStack.includes(d)) { dirStack.push(d); emit(d); } }
+  function removeDir(d) { const i = dirStack.indexOf(d); if (i >= 0) dirStack.splice(i, 1); }
+
+  function init(edgeHandler) {
+    onEdge = edgeHandler;
+    window.addEventListener("keydown", (e) => {
+      const d = DIRK[e.code];
+      if (d) { e.preventDefault(); if (!e.repeat) addDir(d); return; }
+      if (e.code === "Enter" || e.code === "Space" || e.code === "KeyZ") { e.preventDefault(); if (!e.repeat) emit("confirm"); return; }
+      if (e.code === "Escape" || e.code === "KeyX") { e.preventDefault(); if (!e.repeat) emit("cancel"); return; }
+      if (e.code === "KeyM") { e.preventDefault(); if (!e.repeat) emit("menu"); return; }
+    });
+    window.addEventListener("keyup", (e) => { const d = DIRK[e.code]; if (d) removeDir(d); });
+    window.addEventListener("blur", () => { dirStack.length = 0; });
+  }
+
+  // タッチ/ボタン用
+  function setDir(d, on) { if (on) addDir(d); else removeDir(d); }
+  function action(name) { emit(name); }
+  function heldDir() { return dirStack.length ? dirStack[dirStack.length - 1] : null; }
+  function clear() { dirStack.length = 0; }
+
+  return { init, setDir, action, heldDir, clear };
+})();
+
+
+/* ===== js/dialogue.js ===== */
+// CGC.dialogue — DQ風メッセージウィンドウ（DOM・タイプライタ表示）
+window.CGC = window.CGC || {};
+CGC.dialogue = (function () {
+  "use strict";
+  const el = CGC.util.el;
+  let root, box = null, st = null, timer = null;
+
+  function init(uiRoot) { root = uiRoot; }
+  function active() { return !!box; }
+
+  // pages: string[] , opts:{ name, onDone }
+  function open(pages, opts) {
+    opts = opts || {};
+    close(); // 既存があればpopしてから開き直す
+    st = { pages: pages.slice(), idx: 0, ch: 0, typing: true, onDone: opts.onDone, name: opts.name };
+    const name = st.name ? el("div", { class: "dq-name" }, st.name) : null;
+    const text = el("div", { class: "dq-text" });
+    const cursor = el("div", { class: "dq-cursor" }, "▼");
+    box = el("div", { class: "dq-window dq-dialogue" }, [name, text, cursor]);
+    box._text = text; box._cursor = cursor;
+    root.appendChild(box);
+    CGC.game.pushOverlay(api);
+    renderPage();
+  }
+
+  function renderPage() {
+    st.ch = 0; st.typing = true;
+    box._cursor.style.visibility = "hidden";
+    const full = st.pages[st.idx] || "";
+    box._text.textContent = "";
+    clearInterval(timer);
+    timer = setInterval(() => {
+      st.ch++;
+      box._text.textContent = full.slice(0, st.ch);
+      if (st.ch >= full.length) { finishType(); }
+    }, 22);
+  }
+  function finishType() {
+    clearInterval(timer); st.typing = false;
+    box._text.textContent = st.pages[st.idx];
+    box._cursor.style.visibility = "visible";
+  }
+
+  function advance() {
+    if (!st) return;
+    if (st.typing) { finishType(); return; }
+    if (st.idx < st.pages.length - 1) { st.idx++; renderPage(); return; }
+    const done = st.onDone; close();
+    if (done) done();
+  }
+
+  function close(silent) {
+    clearInterval(timer); timer = null;
+    if (box) { box.remove(); box = null; if (!silent) CGC.game.popOverlay(api); }
+    st = null;
+  }
+
+  function onEdge(a) {
+    if (a === "confirm") advance();
+    else if (a === "cancel") advance(); // メッセージはキャンセルでも送り
+  }
+
+  const api = { onEdge, close, active, _name: "dialogue" };
+  return { init, open, active, close, api };
+})();
+
+
+/* ===== js/menu.js ===== */
+// CGC.menu — DQ風のカーソル選択メニュー（DOM）と各種ビュー
+window.CGC = window.CGC || {};
+CGC.menu = (function () {
+  "use strict";
+  const el = CGC.util.el, D = CGC.data, CR = CGC.creature;
+  let root;
+  function init(uiRoot) { root = uiRoot; }
+
+  // 汎用メニュー。opts:{title, items:[{label,sub,onSelect,disabled}], onCancel, cols, className}
+  function open(opts) {
+    const cols = opts.cols || 1;
+    let cur = 0;
+    const items = opts.items;
+    const listEl = el("div", { class: "dq-list", style: `grid-template-columns:repeat(${cols},auto)` });
+    const subEl = opts.showSub ? el("div", { class: "dq-sub" }) : null;
+    const win = el("div", { class: "dq-window dq-menu " + (opts.className || "") }, [
+      opts.title ? el("div", { class: "dq-title" }, opts.title) : null, listEl, subEl,
+    ]);
+    root.appendChild(win);
+
+    const nodes = items.map((it, i) => {
+      const n = el("div", { class: "dq-item" + (it.disabled ? " disabled" : "") }, [
+        el("span", { class: "dq-arrow" }, "▶"),
+        el("span", { class: "dq-label" }, it.label),
+        it.sub != null ? el("span", { class: "dq-item-sub" }, it.sub) : null,
+      ]);
+      listEl.appendChild(n); return n;
+    });
+    function paint() {
+      nodes.forEach((n, i) => n.classList.toggle("sel", i === cur));
+      if (subEl) subEl.textContent = items[cur] && items[cur].hint ? items[cur].hint : "";
+    }
+    function move(dx, dy) {
+      const rows = Math.ceil(items.length / cols);
+      let c = cur % cols, r = (cur / cols) | 0;
+      if (dx) c = (c + dx + cols) % cols;
+      if (dy) r = (r + dy + rows) % rows;
+      let ni = r * cols + c;
+      if (ni >= items.length) ni = items.length - 1;
+      cur = ni; paint();
+    }
+    const self = {
+      _name: "menu",
+      onEdge(a) {
+        if (a === "up") move(0, -1);
+        else if (a === "down") move(0, 1);
+        else if (a === "left") move(-1, 0);
+        else if (a === "right") move(1, 0);
+        else if (a === "confirm") { const it = items[cur]; if (it && !it.disabled && it.onSelect) it.onSelect(cur, close); }
+        else if (a === "cancel" || a === "menu") { close(); if (opts.onCancel) opts.onCancel(); }
+      },
+      close, setCursor(i) { cur = i; paint(); },
+    };
+    function close() { win.remove(); CGC.game.popOverlay(self); }
+    CGC.game.pushOverlay(self);
+    paint();
+    return self;
+  }
+
+  // 情報ウィンドウ（決定/キャンセルで閉じる）
+  function info(node, onClose, cls) {
+    const win = el("div", { class: "dq-window dq-info " + (cls || "") }, node);
+    root.appendChild(win);
+    const self = { _name: "info", onEdge(a) { if (a === "confirm" || a === "cancel" || a === "menu") { win.remove(); CGC.game.popOverlay(self); if (onClose) onClose(); } }, close() { win.remove(); CGC.game.popOverlay(self); } };
+    CGC.game.pushOverlay(self);
+    return self;
+  }
+
+  function heroStatsNode(state) {
+    const h = state.hero;
+    const line = (k, v) => el("div", { class: "stat-line" }, [el("span", {}, k), el("b", {}, String(v))]);
+    return el("div", { class: "status-view" }, [
+      el("div", { class: "dq-title" }, h.name + "　Lv." + h.level),
+      el("div", { class: "stat-grid" }, [
+        line("HP", h.hp + "/" + h.maxhp), line("MP", h.mp + "/" + h.maxmp),
+        line("こうげき", h.atk), line("しゅび", h.def),
+        line("すばやさ", h.agi), line("ゴールド", h.gold),
+        line("EXP", h.exp), line("つぎのLvまで", Math.max(0, CGC.entities.expToNext(h.level) - h.exp)),
+      ]),
+      el("div", { class: "dq-title" }, "じゅもん"),
+      el("div", { class: "spell-line" }, (h.skills || []).map((id) => CGC.combat.SKILLS[id]).filter(Boolean).map((s) => el("span", { class: "spell-chip" }, s.name + "(" + s.mp + ")")) ),
+    ]);
+  }
+
+  function creatureNode(c) {
+    const badge = (e) => el("span", { class: "elem-badge", style: `--c:${(D.ELEMENTS[e] || {}).color || "#888"}` }, (D.ELEMENTS[e] || {}).jp || e);
+    const frame = el("div", { class: "party-sprite" });
+    frame.appendChild(CGC.sprite.makeCanvas(c, 72));
+    return el("div", { class: "party-card" }, [
+      frame,
+      el("div", {}, [
+        el("div", { class: "party-name" }, [c.name, " ", el("small", {}, "Lv." + c.level)]),
+        el("div", { class: "party-type" }, [badge(c.element), c.element2 ? badge(c.element2) : null, el("small", {}, c.type)]),
+        el("div", { class: "party-stats" }, `HP ${CR.maxHp(c)} / ATK ${CR.stat(c, "atk")} / DEF ${CR.stat(c, "def")} / SPD ${CR.stat(c, "spd")}`),
+        el("div", { class: "party-skills" }, (c.skills || []).map((s) => el("span", { class: "skill-chip" }, s.name))),
+        el("div", { class: "party-dex" }, c.dexText || c.description),
+      ]),
+    ]);
+  }
+
+  return { init, open, info, heroStatsNode, creatureNode };
+})();
+
+
 /* ===== js/state.js ===== */
-// CGC.state — セーブデータと進行状態（β版は localStorage。サーバー同期は将来対応）
+// CGC.state — 冒険のセーブデータ（localStorage）
 window.CGC = window.CGC || {};
 CGC.state = (function () {
   "use strict";
   const U = CGC.util;
-  const SAVE_KEY = "cgc.save.v1";
-
-  const RANKS = [
-    { min: 0, title: "見習い研究員" },
-    { min: 60, title: "研究員" },
-    { min: 180, title: "上級研究員" },
-    { min: 400, title: "主任研究員" },
-    { min: 800, title: "CGC主任トレーナー" },
-    { min: 1500, title: "世界最高のCGCトレーナー" },
-  ];
-  function rankTitle(points) {
-    let t = RANKS[0].title;
-    for (const r of RANKS) if (points >= r.min) t = r.title;
-    return t;
-  }
-  function nextRank(points) {
-    for (const r of RANKS) if (points < r.min) return r;
-    return null;
-  }
+  const KEY = "cgc.adv.v1";
 
   function defaults() {
     return {
       version: 1,
-      player: { name: "研究員", rankPoints: 0 },
-      resources: { energy: 20, energyMax: 24, data: 60 },
-      keys: {}, // "category:id:rarity" -> count
-      creatures: [],
-      activeId: null,
-      leaderboard: null,
+      hero: CGC.entities.createHero("レン"),
+      party: [], // AI生成の仲間クリーチャー（最大1体）
+      map: "town", x: 10, y: 12, dir: "up",
+      keys: {}, // Info Key（相棒生成の材料）
+      flags: { intro: false, quest: false, companion: false, bossDefeated: false, chests: {} },
       settings: { provider: "mock", apiKey: "", model: "gemini-1.5-flash" },
-      stats: { battlesWon: 0, explores: 0, generated: 0 },
-      flags: { seededStart: false, firstGen: false },
+      stats: { battles: 0, generated: 0 },
       createdAt: Date.now(),
     };
   }
 
-  let _state = null;
+  let _s = null;
   function get() {
-    if (_state) return _state;
-    _state = U.storage.load(SAVE_KEY, null) || defaults();
-    // 軽いマイグレーション
+    if (_s) return _s;
+    _s = U.storage.load(KEY, null);
+    if (!_s) { _s = defaults(); return _s; }
     const d = defaults();
-    _state = Object.assign({}, d, _state);
-    _state.resources = Object.assign({}, d.resources, _state.resources);
-    _state.settings = Object.assign({}, d.settings, _state.settings);
-    _state.stats = Object.assign({}, d.stats, _state.stats);
-    _state.flags = Object.assign({}, d.flags, _state.flags);
-    return _state;
+    _s = Object.assign({}, d, _s);
+    _s.flags = Object.assign({}, d.flags, _s.flags);
+    _s.flags.chests = Object.assign({}, _s.flags.chests);
+    _s.settings = Object.assign({}, d.settings, _s.settings);
+    _s.stats = Object.assign({}, d.stats, _s.stats);
+    return _s;
   }
-  function save() { U.storage.save(SAVE_KEY, get()); }
-  function reset() { U.storage.del(SAVE_KEY); _state = defaults(); save(); return _state; }
-  function hasSave() { return !!U.storage.load(SAVE_KEY, null); }
+  function save() { U.storage.save(KEY, get()); }
+  function reset() { U.storage.del(KEY); _s = defaults(); return _s; }
+  function hasSave() { return !!U.storage.load(KEY, null); }
 
-  // --- Info Key ---
+  // Info Key
   const keyId = (k) => `${k.category}:${k.id}:${k.rarity}`;
-  function addKey(k, n) {
-    const s = get(); const id = keyId(k);
-    s.keys[id] = (s.keys[id] || 0) + (n || 1);
-  }
+  function addKey(k, n) { const s = get(); s.keys[keyId(k)] = (s.keys[keyId(k)] || 0) + (n || 1); }
   function listKeys() {
     const s = get();
-    return Object.keys(s.keys).filter((id) => s.keys[id] > 0).map((id) => {
-      const [category, kid, rarity] = id.split(":");
-      return { category, id: kid, rarity, count: s.keys[id], key: id };
-    });
+    return Object.keys(s.keys).filter((id) => s.keys[id] > 0).map((id) => { const [category, kid, rarity] = id.split(":"); return { category, id: kid, rarity, count: s.keys[id], key: id }; });
   }
-  function spendKeys(keys) {
-    const s = get();
-    keys.forEach((k) => {
-      const id = keyId(k);
-      if (s.keys[id]) { s.keys[id] -= 1; if (s.keys[id] <= 0) delete s.keys[id]; }
-    });
-  }
-  function keyCount() {
-    const s = get();
-    return Object.values(s.keys).reduce((a, b) => a + b, 0);
-  }
+  function spendKeys(keys) { const s = get(); keys.forEach((k) => { const id = keyId(k); if (s.keys[id]) { s.keys[id]--; if (s.keys[id] <= 0) delete s.keys[id]; } }); }
+  function keyCount() { const s = get(); return Object.values(s.keys).reduce((a, b) => a + b, 0); }
 
-  // --- creatures ---
-  function addCreature(c) { const s = get(); s.creatures.push(c); if (!s.activeId) s.activeId = c.id; }
-  function active() { const s = get(); return s.creatures.find((c) => c.id === s.activeId) || s.creatures[0] || null; }
-  function setActive(id) { get().activeId = id; }
-  function getCreature(id) { return get().creatures.find((c) => c.id === id) || null; }
-
-  // --- resources ---
-  function addEnergy(n) { const s = get(); s.resources.energy = U.clamp(s.resources.energy + n, 0, 999); }
-  function restEnergy() { const s = get(); s.resources.energy = s.resources.energyMax; }
-  function addData(n) { const s = get(); s.resources.data = Math.max(0, s.resources.data + n); }
-  function addRankPoints(n) { get().player.rankPoints += n; }
-
-  return {
-    get, save, reset, hasSave, defaults,
-    RANKS, rankTitle, nextRank,
-    keyId, addKey, listKeys, spendKeys, keyCount,
-    addCreature, active, setActive, getCreature,
-    addEnergy, restEnergy, addData, addRankPoints,
-  };
+  return { get, save, reset, hasSave, defaults, keyId, addKey, listKeys, spendKeys, keyCount };
 })();
 
 
-/* ===== js/battle.js ===== */
-// CGC.battle — ターン制バトルのロジック（UI非依存）
+/* ===== js/field.js ===== */
+// CGC.field — 見下ろしフィールド（マップ描画・グリッド移動・会話・エンカウント・ワープ）
+window.CGC = window.CGC || {};
+CGC.field = (function () {
+  "use strict";
+  const Tiles = CGC.tiles, Maps = CGC.maps, Spr = CGC.sprites;
+  const TS = 32, SCALE = 2, MOVE_MS = 150;
+  const DELTA = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+  let canvas, ctx, VIEW_W, VIEW_H;
+  let map, npcById, blocking, safe = 0, time = 0;
+  const player = { x: 0, y: 0, px: 0, py: 0, dir: "down", moving: false, t: 0, from: null, to: null, step: 0 };
+  let S; // state
+
+  function init(cv) {
+    canvas = cv; ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
+    VIEW_W = Math.ceil(canvas.width / TS); VIEW_H = Math.ceil(canvas.height / TS);
+    Tiles.init();
+  }
+
+  function enter(params) {
+    S = CGC.state.get();
+    if (params) { if (params.map) S.map = params.map; if (params.x != null) S.x = params.x; if (params.y != null) S.y = params.y; if (params.dir) S.dir = params.dir; }
+    map = Maps.get(S.map);
+    applyMapFlags();
+    player.x = S.x; player.y = S.y; player.dir = S.dir || "down";
+    player.px = player.x * TS; player.py = player.y * TS;
+    player.moving = false; player.step = 0; safe = 3;
+    CGC.input.clear();
+  }
+
+  function applyMapFlags() {
+    // 宝箱の開封状態を反映
+    (map.chests || []).forEach((c) => { if (S.flags.chests && S.flags.chests[c.id]) Maps.get(map.id).tiles[c.y * map.w + c.x] = Tiles.ID.CHESTO; });
+    // NPCの表示制御（ボス撃破後は消す）
+    npcById = {}; blocking = {};
+    (map.npcs || []).forEach((n) => {
+      if (n.boss && S.flags.bossDefeated) return;
+      npcById[n.id] = n; blocking[n.x + "," + n.y] = n;
+    });
+  }
+
+  function passable(x, y) {
+    if (x < 0 || y < 0 || x >= map.w || y >= map.h) return false;
+    if (!Tiles.pass(map.tiles[y * map.w + x])) return false;
+    if (blocking[x + "," + y]) return false;
+    return true;
+  }
+
+  function update(dt) {
+    time += dt;
+    if (player.moving) {
+      player.t += dt;
+      const f = Math.min(1, player.t / MOVE_MS);
+      player.px = player.from.px + (player.to.px - player.from.px) * f;
+      player.py = player.from.py + (player.to.py - player.from.py) * f;
+      if (f >= 1) { player.moving = false; player.x = player.to.tx; player.y = player.to.ty; player.px = player.x * TS; player.py = player.y * TS; S.x = player.x; S.y = player.y; onArrive(); }
+      return;
+    }
+    const d = CGC.input.heldDir();
+    if (!d) { player.step = 0; return; }
+    player.dir = d; S.dir = d;
+    const [dx, dy] = DELTA[d];
+    const tx = player.x + dx, ty = player.y + dy;
+    if (passable(tx, ty)) {
+      player.moving = true; player.t = 0; player.step = (player.step + 1) % 4;
+      player.from = { px: player.px, py: player.py };
+      player.to = { px: tx * TS, py: ty * TS, tx, ty };
+    }
+  }
+
+  function onArrive() {
+    const id = map.tiles[player.y * map.w + player.x];
+    // ワープ
+    const warp = (map.warps || []).find((w) => w.x === player.x && w.y === player.y);
+    if (warp) { CGC.game.warp(warp); return; }
+    // エンカウント
+    if (map.encRate > 0) {
+      if (safe > 0) { safe--; return; }
+      let rate = map.encRate;
+      if (Tiles.enc(id)) rate *= 1.5;
+      if (Math.random() < rate) CGC.game.startEncounter(map);
+    }
+  }
+
+  function frontTile() { const [dx, dy] = DELTA[player.dir]; return { x: player.x + dx, y: player.y + dy }; }
+
+  function onEdge(a) {
+    if (player.moving) return;
+    if (a === "confirm") interact();
+    else if (a === "menu" || a === "cancel") CGC.game.openFieldMenu();
+  }
+
+  function interact() {
+    const f = frontTile();
+    const n = blocking[f.x + "," + f.y];
+    if (n) { faceEachOther(n); CGC.game.talkNpc(n); return; }
+    // 宝箱
+    const t = (f.x >= 0 && f.y >= 0 && f.x < map.w && f.y < map.h) ? map.tiles[f.y * map.w + f.x] : -1;
+    if (t === Tiles.ID.CHEST) {
+      const chest = (map.chests || []).find((c) => c.x === f.x && c.y === f.y && !(S.flags.chests && S.flags.chests[c.id]));
+      if (chest) { CGC.game.openChest(chest, map); }
+    }
+  }
+  function faceEachOther(n) {
+    const opp = { up: "down", down: "up", left: "right", right: "left" };
+    if (n && !n.readonly && !n.boss) n.dir = opp[player.dir] || n.dir;
+  }
+
+  function render() {
+    if (!map) return;
+    const W = canvas.width, H = canvas.height;
+    let camX = player.px + TS / 2 - W / 2;
+    let camY = player.py + TS / 2 - H / 2;
+    camX = clamp(camX, 0, Math.max(0, map.w * TS - W));
+    camY = clamp(camY, 0, Math.max(0, map.h * TS - H));
+    if (map.w * TS < W) camX = (map.w * TS - W) / 2;
+    if (map.h * TS < H) camY = (map.h * TS - H) / 2;
+
+    ctx.fillStyle = map.type === "dungeon" ? "#0a0b10" : "#20321f";
+    ctx.fillRect(0, 0, W, H);
+
+    const sx0 = Math.floor(camX / TS), sy0 = Math.floor(camY / TS);
+    for (let ry = -1; ry <= VIEW_H; ry++) {
+      for (let rx = -1; rx <= VIEW_W; rx++) {
+        const wx = sx0 + rx, wy = sy0 + ry;
+        if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) continue;
+        Tiles.blit(ctx, map.tiles[wy * map.w + wx], Math.round(wx * TS - camX), Math.round(wy * TS - camY), TS);
+      }
+    }
+    // NPC
+    const nf = (Math.floor(time / 420) % 2);
+    for (const id in npcById) {
+      const n = npcById[id]; if (!n.preset) continue;
+      const dsx = Math.round(n.x * TS - camX), dsy = Math.round(n.y * TS - camY);
+      if (dsx < -TS || dsy < -TS || dsx > W || dsy > H) continue;
+      Spr.drawNpc(ctx, dsx, dsy, SCALE, n.dir || "down", nf, Spr.PRESETS[n.preset] || {});
+    }
+    // Player
+    const pf = player.moving ? (player.step % 2) : 0;
+    Spr.drawHero(ctx, Math.round(player.px - camX), Math.round(player.py - camY), SCALE, player.dir, pf);
+
+    if (map.type === "dungeon") vignette(W, H);
+  }
+  function vignette(W, H) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.72);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.55)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  return { init, enter, update, render, onEdge, curMap: () => map };
+})();
+
+
+/* ===== js/dqbattle.js ===== */
+// CGC.battle — ドラクエ風コマンド戦闘（DOM）。敵はクリーチャー、味方は主人公＋生成クリーチャー。
 window.CGC = window.CGC || {};
 CGC.battle = (function () {
   "use strict";
-  const D = CGC.data, CR = CGC.creature;
+  const el = CGC.util.el, C = CGC.combat, CR = CGC.creature, D = CGC.data;
+  let root, S;
+  let party, enemies, onEnd, isBoss;
+  let scene, msgEl, statusEl, enemyWrap, promptEl;
+  let lineQueue = [], stepQueue = [], phase = "";
+  let prompt = null; // {items,cursor,cols,onCancel,title,showSub}
 
-  function side(creature) {
-    return {
-      ref: creature,
-      name: creature.name,
-      hp: CR.maxHp(creature),
-      maxHp: CR.maxHp(creature),
-      atkBuff: 1, defBuff: 1,
-    };
+  function init(uiRoot) { root = uiRoot; }
+
+  function start(opts) {
+    S = CGC.state.get();
+    isBoss = !!opts.boss;
+    party = [C.heroBattler(S.hero)].concat((S.party || []).map((c) => C.creatureBattler(c, "ally")));
+    enemies = opts.enemies.map((c) => C.creatureBattler(c, "enemy"));
+    onEnd = opts.onEnd;
+    build();
+    CGC.game.setBattleScene(sceneApi);
+    phase = "intro";
+    const names = enemies.length > 1 ? enemies[0].name + " たち" : enemies[0].name;
+    queueLines([(isBoss ? "" : "野生の ") + names + " が あらわれた！"], () => startRound());
   }
 
-  function create(playerCreature, enemyCreature) {
-    return {
-      player: side(playerCreature),
-      enemy: side(enemyCreature),
-      turn: 1, over: false, winner: null,
-    };
-  }
-
-  function damage(att, def, skill) {
-    const a = CR.stat(att.ref, "atk") * att.atkBuff;
-    const d = CR.stat(def.ref, "def") * def.defBuff;
-    const eff = D.effectiveness(skill.element, def.ref.element);
-    const stab = skill.element === att.ref.element ? 1.2 : 1;
-    const variance = 0.85 + Math.random() * 0.15;
-    let dmg = skill.power * 0.5 * (a / Math.max(1, d)) * eff * stab * variance;
-    dmg = Math.max(1, Math.round(dmg + skill.power * 0.15));
-    return { dmg, eff };
-  }
-
-  // buff技の効果を名前から解決
-  function applyBuff(actor, skill) {
-    const n = skill.name;
-    if (/リジェネ|再生|ヒール/.test(n)) {
-      const heal = Math.round(actor.maxHp * 0.28);
-      actor.hp = Math.min(actor.maxHp, actor.hp + heal);
-      return { text: `${actor.name} はHPを${heal}回復した！`, kind: "heal" };
-    }
-    if (/バリア|障壁|カモフラ|擬態/.test(n)) {
-      actor.defBuff = Math.min(2.2, actor.defBuff + 0.4);
-      return { text: `${actor.name} の防御が上がった！`, kind: "def" };
-    }
-    // それ以外は攻撃バフ
-    actor.atkBuff = Math.min(2.4, actor.atkBuff + 0.4);
-    return { text: `${actor.name} の攻撃が高まった！`, kind: "atk" };
-  }
-
-  // 1体の行動を解決 → イベント
-  function act(actor, target, skill) {
-    const events = [];
-    if (skill.kind === "buff") {
-      events.push({ msg: `${actor.name} の ${skill.name}！` });
-      const r = applyBuff(actor, skill);
-      events.push({ msg: r.text, fx: r.kind, side: actor });
-      return events;
-    }
-    const bonus = skill.kind === "special" ? 1.15 : 1;
-    const r = damage(actor, target, skill);
-    const dmg = Math.round(r.dmg * bonus);
-    target.hp = Math.max(0, target.hp - dmg);
-    let tag = "";
-    if (r.eff > 1) tag = "　効果はバツグンだ！";
-    else if (r.eff < 1) tag = "　効果はいまひとつ…";
-    events.push({ msg: `${actor.name} の ${skill.name}！ ${dmg} ダメージ${tag}`, dmg, side: target, fx: "hit" });
-    return events;
-  }
-
-  // 敵AI: HP低下時に回復、基本は最も火力の出る攻撃
-  function chooseEnemySkill(bt) {
-    const skills = bt.enemy.ref.skills;
-    const heals = skills.filter((s) => s.kind === "buff" && /リジェネ|再生|ヒール/.test(s.name));
-    if (heals.length && bt.enemy.hp < bt.enemy.maxHp * 0.3 && Math.random() < 0.6) return heals[0];
-    const atks = skills.filter((s) => s.kind !== "buff");
-    const pool = atks.length ? atks : skills;
-    // 相性の良い技を優先
-    let best = pool[0], bestScore = -1;
-    for (const s of pool) {
-      const score = s.power * D.effectiveness(s.element, bt.player.ref.element) * (0.8 + Math.random() * 0.4);
-      if (score > bestScore) { bestScore = score; best = s; }
-    }
-    return best;
-  }
-
-  function speedFirst(bt) {
-    return CR.stat(bt.player.ref, "spd") >= CR.stat(bt.enemy.ref, "spd");
-  }
-
-  // プレイヤーがスキルを選んだ1ターンを解決（先手/後手を含む）
-  function playerTurn(bt, skillIndex) {
-    if (bt.over) return [];
-    const pSkill = bt.player.ref.skills[skillIndex];
-    const eSkill = chooseEnemySkill(bt);
-    const events = [];
-    const order = speedFirst(bt)
-      ? [["player", pSkill], ["enemy", eSkill]]
-      : [["enemy", eSkill], ["player", pSkill]];
-
-    for (const [who, skill] of order) {
-      if (bt.over) break;
-      if (who === "player") events.push(...act(bt.player, bt.enemy, skill));
-      else events.push(...act(bt.enemy, bt.player, skill));
-      if (bt.enemy.hp <= 0) { bt.over = true; bt.winner = "player"; events.push({ msg: `${bt.enemy.name} をシャットダウンした！`, end: true }); }
-      else if (bt.player.hp <= 0) { bt.over = true; bt.winner = "enemy"; events.push({ msg: `${bt.player.name} は活動を停止した…`, end: true }); }
-    }
-    bt.turn += 1;
-    return events;
-  }
-
-  // 自動戦闘（大会用）: 決着まで回して勝敗を返す
-  function autoResolve(playerCreature, enemyCreature, maxTurns) {
-    const bt = create(playerCreature, enemyCreature);
-    let guard = 0;
-    while (!bt.over && guard++ < (maxTurns || 40)) {
-      const atks = playerCreature.skills.map((s, i) => ({ s, i })).filter((x) => x.s.kind !== "buff");
-      let idx = 0, best = -1;
-      const pool = atks.length ? atks : playerCreature.skills.map((s, i) => ({ s, i }));
-      for (const x of pool) {
-        const sc = x.s.power * D.effectiveness(x.s.element, enemyCreature.element);
-        if (sc > best) { best = sc; idx = x.i; }
-      }
-      playerTurn(bt, idx);
-    }
-    return { win: bt.winner === "player", turns: bt.turn, hpLeft: bt.player.hp, maxHp: bt.player.maxHp };
-  }
-
-  return { create, playerTurn, autoResolve, chooseEnemySkill };
-})();
-
-
-/* ===== js/explore.js ===== */
-// CGC.explore — 探索：エンカウント / Info Key 発見 / 資源入手
-window.CGC = window.CGC || {};
-CGC.explore = (function () {
-  "use strict";
-  const U = CGC.util, D = CGC.data, S = CGC.state;
-  const ENERGY_COST = 2;
-
-  function randomKey(rand, region) {
-    const tier = region.tier;
-    // カテゴリ選択（起源は高tierのみ）
-    const catItems = [
-      { v: "element", w: 30 }, { v: "form", w: 22 }, { v: "temper", w: 18 }, { v: "ability", w: 20 },
-    ];
-    if (tier >= 2) catItems.push({ v: "origin", w: tier >= 3 ? 12 : 5 });
-    const category = U.weighted(rand, catItems);
-
-    let id;
-    if (category === "element" && region.elements.length && U.chance(rand, 0.7)) {
-      id = U.pick(rand, region.elements);
-    } else {
-      id = U.pick(rand, D.CATEGORIES[category].entries).id;
-    }
-    const rarity = U.weighted(rand, [
-      { v: "Common", w: Math.max(10, 62 - tier * 12) },
-      { v: "Rare", w: 26 + tier * 4 },
-      { v: "Epic", w: 8 + tier * 5 },
-      { v: "Legendary", w: tier >= 3 ? 6 : tier - 1 },
-    ]);
-    return { category, id, rarity };
-  }
-
-  function enemyLevel(region) {
-    const active = S.active();
-    const base = active ? active.level : 1;
-    const jitter = region.tier + Math.floor(Math.random() * 3) - 1;
-    return U.clamp(base + jitter - 1, 1, 60);
-  }
-
-  function buildEnemy(region) {
-    const rand = U.rng((Math.random() * 1e9) | 0);
-    const w = CGC.ai.mock.generateWild({
-      rand, elements: region.elements, tier: region.tier, level: enemyLevel(region),
+  function build() {
+    scene = el("div", { class: "battle-scene" });
+    enemyWrap = el("div", { class: "battle-enemies" });
+    enemies.forEach((e) => {
+      const size = isBoss ? 176 : (enemies.length >= 3 ? 92 : 128);
+      const f = el("div", { class: "enemy-sprite" }); f.appendChild(CGC.sprite.makeCanvas(e.ref, size));
+      const spr = el("div", { class: "enemy-unit" + (isBoss ? " boss" : "") }, [f, el("div", { class: "enemy-name" }, e.name), hpbar(e)]);
+      e._node = spr;
+      enemyWrap.appendChild(spr);
     });
-    const c = CGC.creature.create(Object.assign({ level: w.level }, w.data));
-    return c;
+    statusEl = el("div", { class: "battle-status" });
+    party.forEach((p) => {
+      const bars = [barline("HP", p, "hp", "#4bd86b")];
+      if (p.kind === "hero") bars.push(barline("MP", p, "mp", "#5ad1ff"));
+      p._row = el("div", { class: "pstat" }, [el("div", { class: "pstat-name" }, p.name + " Lv." + p.ref.level), el("div", { class: "pstat-bars" }, bars)]);
+      statusEl.appendChild(p._row);
+    });
+    msgEl = el("div", { class: "dq-window battle-msg" });
+    promptEl = el("div", { class: "battle-prompt" });
+    scene.appendChild(enemyWrap); scene.appendChild(statusEl);
+    scene.appendChild(el("div", { class: "battle-bottom" }, [msgEl, promptEl]));
+    root.appendChild(scene);
+    refreshBars();
+  }
+  function hpbar(u) {
+    const i = el("i", { class: "hp-i", style: `width:${pct(u)}%` }); const t = el("span", { class: "hp-t" }, u.hp + "");
+    u._ehi = i; u._eht = t;
+    return el("div", { class: "ehp" }, [el("div", { class: "ehp-bar" }, i), t]);
+  }
+  function barline(label, u, key, color) {
+    const i = el("i", { class: "bar-i", style: `width:${Math.round(u[key] / u["max" + key] * 100)}%;background:${color}` });
+    const t = el("span", { class: "bar-t" }, u[key] + "/" + u["max" + key]);
+    u["_" + key + "i"] = i; u["_" + key + "t"] = t;
+    return el("div", { class: "pbar" }, [el("span", { class: "bl" }, label), el("div", { class: "bar" }, i), t]);
+  }
+  function pct(u) { return Math.max(0, Math.round(u.hp / u.maxhp * 100)); }
+  function refreshBars() {
+    enemies.forEach((e) => { if (e._ehi) { e._ehi.style.width = pct(e) + "%"; e._eht.textContent = Math.max(0, e.hp); } e._node.classList.toggle("dead", !e.alive); });
+    party.forEach((p) => {
+      if (p._hpi) { p._hpi.style.width = Math.max(0, Math.round(p.hp / p.maxhp * 100)) + "%"; p._hpt.textContent = Math.max(0, p.hp) + "/" + p.maxhp; }
+      if (p._mpi) { p._mpi.style.width = Math.max(0, Math.round(p.mp / p.maxmp * 100)) + "%"; p._mpt.textContent = p.mp + "/" + p.maxmp; }
+      p._row.classList.toggle("dead", !p.alive);
+    });
   }
 
-  // 探索を1回実行。energy を消費して結果イベントを返す。
-  function run(region) {
-    const s = S.get();
-    if (s.resources.energy < ENERGY_COST) {
-      return { type: "tired", msg: "エネルギーが足りない。休息が必要だ。" };
-    }
-    S.addEnergy(-ENERGY_COST);
-    s.stats.explores += 1;
-    const rand = U.rng((Math.random() * 1e9) | 0);
+  // ---- メッセージ ----
+  function queueLines(lines, done) { lineQueue = lines.slice(); lineQueue._done = done; showNextLine(); }
+  function showNextLine() {
+    if (!lineQueue.length) { const d = lineQueue._done; lineQueue._done = null; if (d) d(); return; }
+    msgEl.textContent = lineQueue.shift();
+  }
 
-    const roll = U.weighted(rand, [
-      { v: "encounter", w: 42 },
-      { v: "keys", w: 30 },
-      { v: "resource", w: 16 },
-      { v: "lore", w: 8 },
-      { v: "nothing", w: 4 },
-    ]);
-
-    if (roll === "encounter") {
-      return { type: "encounter", region, enemy: buildEnemy(region) };
-    }
-    if (roll === "keys") {
-      const n = U.randint(rand, 1, region.tier + 1);
-      const drops = [];
-      for (let i = 0; i < n; i++) { const k = randomKey(rand, region); S.addKey(k, 1); drops.push(k); }
-      const data = U.randint(rand, 3, 8) * region.tier;
-      S.addData(data);
-      S.save();
-      return { type: "keys", drops, data, msg: `Info Key を ${n} 個回収した。データ +${data}` };
-    }
-    if (roll === "resource") {
-      const energy = U.randint(rand, 3, 6);
-      const data = U.randint(rand, 6, 14) * region.tier;
-      S.addEnergy(energy); S.addData(data); S.save();
-      return { type: "resource", energy, data, msg: `補給ポッドを発見！ エネルギー +${energy} / データ +${data}` };
-    }
-    if (roll === "lore") {
-      const data = U.randint(rand, 5, 12);
-      S.addData(data); S.save();
-      const lore = U.pick(rand, [
-        "崩壊前の研究ログを発見した。暴走の直前、全個体の制御信号が一斉に途絶していた。",
-        "壁面に謎の紋章。あの組織の痕跡か。",
-        "『CGCは対症療法にすぎない』——古い研究者の走り書きが残されていた。",
-        "暴走個体の残骸から、見たことのない設計思想の断片を検出した。",
+  // ---- 内部プロンプト（コマンドウィンドウ） ----
+  function setPrompt(p) { prompt = Object.assign({ cursor: 0, cols: 1 }, p); renderPrompt(); }
+  function clearPrompt() { prompt = null; renderPrompt(); }
+  function renderPrompt() {
+    CGC.util.clear(promptEl);
+    if (!prompt) { promptEl.style.display = "none"; return; }
+    promptEl.style.display = "";
+    const win = el("div", { class: "dq-window battle-cmd" });
+    if (prompt.title) win.appendChild(el("div", { class: "dq-title" }, prompt.title));
+    const list = el("div", { class: "dq-list", style: `grid-template-columns:repeat(${prompt.cols},auto)` });
+    prompt._nodes = prompt.items.map((it, i) => {
+      const n = el("div", { class: "dq-item" + (it.disabled ? " disabled" : "") + (i === prompt.cursor ? " sel" : "") }, [
+        el("span", { class: "dq-arrow" }, "▶"), el("span", { class: "dq-label" }, it.label),
+        it.sub != null ? el("span", { class: "dq-item-sub" }, it.sub) : null,
       ]);
-      return { type: "lore", msg: lore, data };
-    }
-    S.save();
-    return { type: "nothing", msg: "特に何も見つからなかった…" };
+      list.appendChild(n); return n;
+    });
+    win.appendChild(list);
+    if (prompt.showSub) { prompt._sub = el("div", { class: "dq-sub" }); win.appendChild(prompt._sub); }
+    promptEl.appendChild(win);
+    paintPrompt();
+  }
+  function paintPrompt() {
+    if (!prompt || !prompt._nodes) return;
+    prompt._nodes.forEach((n, i) => n.classList.toggle("sel", i === prompt.cursor));
+    if (prompt._sub) prompt._sub.textContent = (prompt.items[prompt.cursor] && prompt.items[prompt.cursor].hint) || "";
+  }
+  function movePrompt(dx, dy) {
+    const n = prompt.items.length, cols = prompt.cols, rows = Math.ceil(n / cols);
+    let c = prompt.cursor % cols, r = (prompt.cursor / cols) | 0;
+    if (dx) c = (c + dx + cols) % cols;
+    if (dy) r = (r + dy + rows) % rows;
+    let ni = r * cols + c; if (ni >= n) ni = n - 1;
+    prompt.cursor = ni; paintPrompt();
   }
 
-  // 戦闘勝利などの報酬用: 地域からInfo Keyをn個ドロップして付与
-  function dropKeys(region, n) {
-    const rand = U.rng((Math.random() * 1e9) | 0);
-    const drops = [];
-    for (let i = 0; i < n; i++) { const k = randomKey(rand, region); S.addKey(k, 1); drops.push(k); }
-    return drops;
+  // ---- ラウンド ----
+  function startRound() {
+    party.concat(enemies).forEach((u) => (u.defending = false));
+    phase = "input";
+    inputMember(0);
   }
+  const aliveParty = () => party.filter((p) => p.alive);
+  const aliveEnemies = () => enemies.filter((e) => e.alive);
 
-  return { run, buildEnemy, dropKeys, randomKey, ENERGY_COST };
-})();
-
-
-/* ===== js/tournament.js ===== */
-// CGC.tournament — 大会とランキング（β版はローカルのAIライバルと対戦）
-window.CGC = window.CGC || {};
-CGC.tournament = (function () {
-  "use strict";
-  const U = CGC.util, S = CGC.state, CR = CGC.creature;
-
-  const RIVAL_NAMES = ["カイン", "ミレイユ", "ドクター・ゾフ", "レン", "ヴィオラ", "統制官No.9"];
-
-  function ensureLeaderboard() {
-    const s = S.get();
-    if (s.leaderboard) return s.leaderboard;
-    const rand = U.rng(U.hash("cgc-rivals-" + s.createdAt));
-    s.leaderboard = RIVAL_NAMES.map((name, i) => ({
-      name, points: 120 + i * 90 + U.randint(rand, 0, 60), isRival: true,
+  function inputMember(i) {
+    const list = aliveParty();
+    if (i >= list.length) { clearPrompt(); resolveRound(); return; }
+    const m = list[i];
+    const items = [];
+    items.push({ label: "たたかう", onSelect: () => chooseTarget(aliveEnemies(), false, (tg) => { m._act = { type: "attack", actor: m, target: tg }; inputMember(i + 1); }, () => inputMember(i)) });
+    if (m.kind === "hero" || m.skills.length) items.push({ label: m.kind === "hero" ? "じゅもん" : "とくぎ", onSelect: () => chooseSkill(m, i) });
+    if (m.kind === "hero") items.push({ label: "どうぐ", onSelect: () => chooseItem(m, i) });
+    items.push({ label: "ぼうぎょ", onSelect: () => { m._act = { type: "defend", actor: m }; inputMember(i + 1); } });
+    items.push({ label: "にげる", onSelect: () => doFlee() });
+    setPrompt({ title: m.name + " の こうどう", items, cols: 2, onCancel: i > 0 ? () => inputMember(i - 1) : null });
+  }
+  function chooseSkill(m, i) {
+    const items = m.skills.map((s) => ({
+      label: s.name, sub: m.kind === "hero" ? "MP" + s.mp : (s.kind === "buff" ? "補助" : "威" + s.power),
+      hint: s.desc, disabled: m.kind === "hero" && m.mp < s.mp,
+      onSelect: () => {
+        if (s.kind === "heal") chooseTarget(aliveParty(), true, (tg) => set(m, i, { type: "skill", actor: m, skill: s, target: tg }), () => chooseSkill(m, i));
+        else if (s.kind === "buff") set(m, i, { type: "skill", actor: m, skill: s, target: m });
+        else chooseTarget(aliveEnemies(), false, (tg) => set(m, i, { type: "skill", actor: m, skill: s, target: tg }), () => chooseSkill(m, i));
+      },
     }));
-    S.save();
-    return s.leaderboard;
+    setPrompt({ title: m.kind === "hero" ? "じゅもん" : "とくぎ", items, showSub: true, onCancel: () => inputMember(i) });
+  }
+  function chooseItem(m, i) {
+    const ids = Object.keys(S.hero.items || {}).filter((k) => S.hero.items[k] > 0);
+    if (!ids.length) { CGC.game.flash("どうぐを もっていない"); return; }
+    const items = ids.map((id) => { const it = C.ITEMS[id]; return { label: (it ? it.name : id) + " ×" + S.hero.items[id], hint: it && it.desc,
+      onSelect: () => chooseTarget(aliveParty(), true, (tg) => set(m, i, { type: "item", actor: m, item: it, target: tg }), () => chooseItem(m, i)) }; });
+    setPrompt({ title: "どうぐ", items, showSub: true, onCancel: () => inputMember(i) });
+  }
+  function set(m, i, act) { m._act = act; inputMember(i + 1); }
+  function chooseTarget(list, ally, cb, onCancel) {
+    if (list.length === 1) { cb(list[0]); return; }
+    const items = list.map((t) => ({ label: t.name, sub: ally ? (t.hp + "/" + t.maxhp) : "", onSelect: () => cb(t) }));
+    setPrompt({ title: ally ? "だれに？" : "どの敵に？", items, onCancel });
   }
 
-  // 挑戦相手（プレイヤーのレベル帯に合わせたAIクリーチャー）を3体
-  function opponents() {
-    const active = S.active();
-    const lvl = active ? active.level : 3;
-    const tierFor = (i) => U.clamp(1 + Math.floor((lvl + i * 3) / 6), 1, 3);
-    const rand = U.rng((Math.random() * 1e9) | 0);
-    return [0, 1, 2].map((i) => {
-      const w = CGC.ai.mock.generateWild({ rand, tier: tierFor(i), level: U.clamp(lvl + i * 2 - 1, 1, 60) });
-      const c = CGC.creature.create(Object.assign({ level: w.level }, w.data));
-      return { trainer: RIVAL_NAMES[(i * 2) % RIVAL_NAMES.length], creature: c, reward: 20 + i * 20 };
+  function doFlee() {
+    clearPrompt(); phase = "resolve";
+    if (C.tryFlee(party, enemies)) queueLines(["みんなは にげだした！", "うまく にげきれた！"], () => finish({ win: false, fled: true }));
+    else queueLines(["みんなは にげだした！", "しかし まわりこまれてしまった！"], () => runSteps(aliveEnemies().map((e) => { const a = decideEnemy(e); return () => execute(a); }), () => afterRound()));
+  }
+
+  function resolveRound() {
+    phase = "resolve";
+    const acts = aliveParty().map((p) => p._act).filter(Boolean);
+    aliveEnemies().forEach((e) => acts.push(decideEnemy(e)));
+    acts.sort((a, b) => (b.actor.agi - a.actor.agi) + (Math.random() - 0.5) * 6);
+    runSteps(acts.map((a) => () => execute(a)), () => afterRound());
+  }
+  function afterRound() {
+    party.forEach((p) => (p._act = null));
+    if (!aliveEnemies().length) return victory();
+    if (!party[0].alive) return defeat();
+    startRound();
+  }
+
+  function runSteps(steps, after) { stepQueue = steps.slice(); stepQueue._after = after; playStep(); }
+  function playStep() {
+    if (!stepQueue.length) { const a = stepQueue._after; stepQueue._after = null; if (a) a(); return; }
+    const fn = stepQueue.shift();
+    const lines = fn() || [];
+    refreshBars();
+    if (!lines.length) { playStep(); return; }
+    queueLines(lines, playStep);
+  }
+
+  function decideEnemy(e) {
+    const targets = aliveParty();
+    const target = targets[(Math.random() * targets.length) | 0];
+    const atks = e.skills.filter((s) => s.kind !== "buff");
+    if (atks.length && Math.random() < 0.6) {
+      let best = atks[0], bs = -1;
+      atks.forEach((s) => { const sc = s.power * D.effectiveness(s.element, target.element) * (0.7 + Math.random() * 0.6); if (sc > bs) { bs = sc; best = s; } });
+      return { type: "skill", actor: e, skill: best, target };
+    }
+    return { type: "attack", actor: e, target };
+  }
+
+  function execute(act) {
+    const a = act.actor;
+    if (!a.alive) return [];
+    if (act.target && !act.target.alive) act.target = pickAlt(act);
+    if (!act.target && (act.type === "attack" || act.type === "skill")) return [];
+    if (act.type === "defend") { a.defending = true; return [a.name + " は みをまもっている。"]; }
+    if (act.type === "item") { CGC.entities.useItem(S.hero, act.item.id); return applyHeal(act.target, act.item, a.name + " は " + act.item.name + " をつかった！"); }
+    if (act.type === "skill") {
+      const s = act.skill;
+      if (a.kind === "hero") a.mp = Math.max(0, a.mp - s.mp);
+      if (s.kind === "heal") return [a.name + " は " + s.name + " を となえた！"].concat(applyHeal(act.target, s, null));
+      if (s.kind === "buff") { if (/バリア|障壁|カモフラ|擬態/.test(s.name)) { a.defending = true; return [a.name + " は " + s.name + "！ みをかためた。"]; } a.atk = Math.round(a.atk * 1.3); return [a.name + " は " + s.name + "！ こうげきが 上がった。"]; }
+      const r = C.spell(a, act.target, s); act.target.hp = Math.max(0, act.target.hp - r.dmg);
+      return deathCheck(act.target, [a.name + " の " + s.name + "！", tag(act.target, r.dmg, r.eff)]);
+    }
+    const dmg = C.physical(a, act.target); act.target.hp = Math.max(0, act.target.hp - dmg);
+    return deathCheck(act.target, [a.name + " の こうげき！ " + act.target.name + " に " + dmg + " のダメージ！"]);
+  }
+  function pickAlt(act) {
+    const list = act.actor.kind === "enemy" ? aliveParty() : aliveEnemies();
+    return list.length ? list[0] : null;
+  }
+  function tag(t, dmg, eff) { let s = t.name + " に " + dmg + " のダメージ！"; if (eff > 1) s += "　こうかは バツグンだ！"; else if (eff < 1) s += "　こうかは いまひとつ…"; return s; }
+  function applyHeal(t, src, headline) {
+    const lines = headline ? [headline] : [];
+    if (src.kind === "mp") { const b = t.mp; t.mp = Math.min(t.maxmp, t.mp + src.power); lines.push(t.name + " のMPが " + (t.mp - b) + " 回復した。"); return lines; }
+    const b = t.hp; t.hp = Math.min(t.maxhp, t.hp + src.power); lines.push(t.name + " のHPが " + (t.hp - b) + " 回復した！"); return lines;
+  }
+  function deathCheck(t, lines) { if (t.hp <= 0) { t.alive = false; lines.push(t.name + (t.kind === "enemy" ? " を たおした！" : " は たおれてしまった…")); } return lines; }
+
+  function victory() {
+    syncBack();
+    let exp = 0, gold = 0;
+    enemies.forEach((e) => { exp += Math.round(CR.power(e.ref) * 0.22 + e.ref.level * 5); gold += Math.round(e.ref.level * 4 + CR.power(e.ref) * 0.05); });
+    S.hero.gold += gold;
+    const evs = CGC.entities.gainExp(S, exp);
+    const lines = ["たたかいに かった！", "けいけんち " + exp + " かくとく！ " + gold + " ゴールドを てにいれた！"];
+    evs.forEach((e) => {
+      if (e.type === "levelup") lines.push(S.hero.name + " は レベル " + e.level + " に あがった！");
+      if (e.type === "learn") lines.push(S.hero.name + " は じゅもん『" + C.SKILLS[e.skill].name + "』を おぼえた！");
+      if (e.type === "clevelup") lines.push(e.who + " は レベル " + e.level + " に あがった！");
+      if (e.type === "canEvolve") lines.push(e.who + " は しんかできそうだ…（メニューで確認）");
+    });
+    CGC.state.save();
+    queueLines(lines, () => finish({ win: true, exp, gold, boss: isBoss }));
+  }
+  function defeat() {
+    syncBack();
+    queueLines([S.hero.name + " は ちからつきた…", "…気がつくと 村のベッドにいた。"], () => {
+      CGC.entities.healFull(S); S.hero.gold = Math.floor(S.hero.gold * 0.5);
+      S.map = "town"; S.x = 10; S.y = 12; S.dir = "up"; CGC.state.save();
+      finish({ win: false, defeated: true });
     });
   }
+  function syncBack() { S.hero.hp = Math.max(0, party[0].hp); S.hero.mp = party[0].mp; for (let i = 1; i < party.length; i++) party[i].ref.hp = Math.max(0, party[i].hp); }
+  function finish(result) { scene.remove(); CGC.game.endBattle(result); }
 
-  // 1試合（自動戦闘）
-  function fight(oppEntry) {
-    const active = S.active();
-    if (!active) return { error: "no-creature" };
-    const res = CGC.battle.autoResolve(active, oppEntry.creature);
-    let points = 0, xp = 0, data = 0;
-    if (res.win) {
-      points = oppEntry.reward;
-      xp = Math.round(CR.power(oppEntry.creature) * 0.25 + oppEntry.creature.level * 4);
-      data = oppEntry.reward;
-      S.addRankPoints(points);
-      S.addData(data);
-      const evs = CR.addXp(active, xp);
-      res.levelups = evs.filter((e) => e.type === "levelup").length;
-      res.canEvolve = evs.some((e) => e.type === "canEvolve");
-    } else {
-      points = 6; // 参加ポイント
-      S.addRankPoints(points);
-    }
-    updatePlayerOnBoard();
-    S.save();
-    return Object.assign(res, { points, xp, data });
-  }
+  const sceneApi = {
+    _name: "battle",
+    onEdge(a) {
+      if (prompt) {
+        if (a === "up") movePrompt(0, -1); else if (a === "down") movePrompt(0, 1);
+        else if (a === "left") movePrompt(-1, 0); else if (a === "right") movePrompt(1, 0);
+        else if (a === "confirm") { const it = prompt.items[prompt.cursor]; if (it && !it.disabled) it.onSelect(); }
+        else if (a === "cancel" || a === "menu") { if (prompt.onCancel) prompt.onCancel(); }
+        return;
+      }
+      if ((phase === "intro" || phase === "resolve") && (a === "confirm" || a === "cancel")) showNextLine();
+    },
+  };
 
-  function updatePlayerOnBoard() {
-    const s = S.get();
-    ensureLeaderboard();
-    const me = s.leaderboard.find((e) => e.isPlayer);
-    if (me) me.points = s.player.rankPoints;
-    else s.leaderboard.push({ name: s.player.name + "（あなた）", points: s.player.rankPoints, isPlayer: true });
-  }
-
-  function board() {
-    ensureLeaderboard();
-    updatePlayerOnBoard();
-    return S.get().leaderboard.slice().sort((a, b) => b.points - a.points);
-  }
-
-  return { opponents, fight, board, ensureLeaderboard };
+  return { init, start };
 })();
 
 
-/* ===== js/ui.js ===== */
-// CGC.ui — 画面描画とルーティング
+/* ===== js/game.js ===== */
+// CGC.game — 全体制御（シーン管理・入力振り分け・ワープ・戦闘・会話・サービス・生成）
 window.CGC = window.CGC || {};
-CGC.ui = (function () {
+CGC.game = (function () {
   "use strict";
-  const U = CGC.util, D = CGC.data, S = CGC.state, CR = CGC.creature;
-  const el = U.el;
-  const GEN_COST_DATA = 30;
-  const TRAIN_ENERGY = 3, FEED_DATA = 15;
+  const el = CGC.util.el, S0 = CGC.state, CR = CGC.creature;
+  let canvas, ui, S;
+  let scene = "title", battleTarget = null, last = 0;
+  const overlays = [];
+  let fadeEl, titleEl;
 
-  let root, labSelection = [];
+  function init(cv, uiRoot) {
+    canvas = cv; ui = uiRoot;
+    CGC.field.init(canvas);
+    CGC.dialogue.init(ui); CGC.menu.init(ui); CGC.battle.init(ui);
+    CGC.input.init(dispatchEdge);
+    fadeEl = el("div", { class: "fade" }); ui.appendChild(fadeEl);
+  }
+  function boot() { S = S0.get(); showTitle(); requestAnimationFrame(frame); }
 
-  function init(node) { root = node; }
+  function frame(ts) {
+    const dt = Math.min(50, ts - (last || ts)); last = ts;
+    if (scene === "field") { if (!overlays.length) CGC.field.update(dt); CGC.field.render(); }
+    requestAnimationFrame(frame);
+  }
 
-  // ============ 共通パーツ ============
-  function badge(element, text) {
-    const e = D.ELEMENTS[element];
-    return el("span", { class: "elem-badge", style: `--c:${e ? e.color : "#888"}` }, text || (e ? e.jp : element));
+  // ---- 入力振り分け ----
+  function currentTarget() {
+    if (overlays.length) return overlays[overlays.length - 1];
+    if (scene === "field") return CGC.field;
+    if (scene === "battle") return battleTarget;
+    return null;
   }
-  function rarityTag(rarity) {
-    const r = D.RARITY[rarity] || D.RARITY.Common;
-    return el("span", { class: "rarity rarity-" + rarity, style: `--rc:${r.color}` }, r.jp);
+  function dispatchEdge(a) { const t = currentTarget(); if (t && t.onEdge) t.onEdge(a); }
+  function pushOverlay(o) { overlays.push(o); }
+  function popOverlay(o) { const i = overlays.lastIndexOf(o); if (i >= 0) overlays.splice(i, 1); else overlays.pop(); }
+
+  // ---- 遷移 ----
+  function fade(mid) {
+    fadeEl.classList.add("show");
+    setTimeout(() => { if (mid) mid(); setTimeout(() => fadeEl.classList.remove("show"), 40); }, 240);
   }
-  function spriteFrame(creature, size, cls) {
-    const frame = el("div", { class: "sprite-frame " + (cls || ""), style: `--gc:${(D.ELEMENTS[creature.element] || {}).color || "#888"}` });
-    frame.appendChild(CGC.sprite.makeCanvas(creature, size || 96));
-    return frame;
+  function enterField(params) { scene = "field"; CGC.field.enter(params); if (params && params.name !== false) flashMap(); }
+  function flashMap() { const m = CGC.field.curMap(); if (m) flash(m.name); }
+
+  function warp(w) { fade(() => { CGC.field.enter({ map: w.to, x: w.tx, y: w.ty }); flashMap(); }); }
+
+  // ---- 戦闘 ----
+  function setBattleScene(api) { battleTarget = api; scene = "battle"; }
+  function startEncounter(map) {
+    const enc = map.encounter; if (!enc) return;
+    let n = 1; if (Math.random() < 0.35) n++; if (map.type === "dungeon" && Math.random() < 0.25) n++;
+    n = Math.min(3, n);
+    const enemies = [];
+    for (let i = 0; i < n; i++) {
+      const lv = CGC.util.randint(Math.random, enc.level[0], enc.level[1]);
+      const w = CGC.ai.mock.generateWild({ tier: enc.tier, level: lv, elements: enc.elements });
+      enemies.push(CR.create(Object.assign({ level: lv }, w.data)));
+    }
+    S.stats.battles++;
+    CGC.battle.start({ enemies, onEnd: endBattle });
   }
-  function statRow(label, val, max, color) {
-    const pct = Math.round(U.clamp(val / (max || 130), 0, 1) * 100);
-    return el("div", { class: "stat-row" }, [
-      el("span", { class: "stat-label" }, label),
-      el("div", { class: "stat-bar" }, el("i", { style: `width:${pct}%;background:${color || "#5ad1ff"}` })),
-      el("span", { class: "stat-val" }, String(val)),
+  function startBoss() {
+    S.stats.battles++;
+    CGC.battle.start({ enemies: [CGC.maps.makeBoss()], boss: true, onEnd: endBattle });
+  }
+  function endBattle(result) {
+    battleTarget = null; scene = "field"; CGC.input.clear();
+    if (result.win && result.boss) { S.flags.bossDefeated = true; S0.save(); CGC.field.enter(); ending(); return; }
+    CGC.field.enter();
+  }
+  function ending() {
+    CGC.dialogue.open([
+      "暴走個体は 制御を取り戻し、静かに沈黙した——。",
+      "廃研究所の奥で、あなたは 組織のものらしき 古い端末を見つけた。",
+      "『CGC計画は 失敗ではない。次の段階へ』——データは そこで途切れている。",
+      "ひとつの謎が解け、また新たな謎が生まれた。あなたの冒険は まだ 始まったばかりだ。",
+      "【体験版クリア！ 遊んでくれて ありがとう】",
+    ], { name: "", onDone: () => { flash("体験版クリア！"); } });
+  }
+
+  // ---- 宝箱 ----
+  function openChest(chest, map) {
+    if (chest.gold) S.hero.gold += chest.gold;
+    if (chest.item) CGC.entities.addItem(S.hero, chest.item, chest.n || 1);
+    S.flags.chests[chest.id] = true;
+    map.tiles[chest.y * map.w + chest.x] = CGC.tiles.ID.CHESTO;
+    S0.save();
+    const it = CGC.combat.ITEMS[chest.item];
+    const parts = [];
+    if (chest.gold) parts.push(chest.gold + " ゴールド");
+    if (it) parts.push(it.name + "×" + (chest.n || 1));
+    CGC.dialogue.open(["たからばこを あけた！", parts.join(" と ") + " を てにいれた！"]);
+  }
+
+  // ---- 会話・サービス ----
+  function talkNpc(n) {
+    const pages = n.pages || ["…"];
+    if (n.boss && !S.flags.bossDefeated) { CGC.dialogue.open(pages, { name: n.name, onDone: () => confirmBoss() }); return; }
+    if (n.service === "elder") { S.flags.quest = true; S0.save(); CGC.dialogue.open(pages, { name: n.name }); return; }
+    if (n.service === "inn") { CGC.dialogue.open(pages, { name: n.name, onDone: () => innMenu(n.cost || 10) }); return; }
+    if (n.service === "shop") { CGC.dialogue.open(pages, { name: n.name, onDone: shopMenu }); return; }
+    if (n.service === "lab") { CGC.dialogue.open(pages, { name: n.name, onDone: labMenu }); return; }
+    CGC.dialogue.open(pages, { name: n.readonly ? null : n.name });
+  }
+  function confirmBoss() {
+    CGC.menu.open({ title: "暴走個体に いどむ？", items: [
+      { label: "たたかう", onSelect: (i, close) => { close(); startBoss(); } },
+      { label: "やめておく", onSelect: (i, close) => close() },
+    ], onCancel: null });
+  }
+  function innMenu(cost) {
+    CGC.menu.open({ title: cost + "ゴールドで 休む？", items: [
+      { label: "はい", onSelect: (i, close) => {
+        close();
+        if (S.hero.gold >= cost) { S.hero.gold -= cost; CGC.entities.healFull(S); S0.save(); fade(() => {}); CGC.dialogue.open(["…すやすや…", "HPとMPが 全回復した！"]); }
+        else CGC.dialogue.open(["おや、お金が たりないようだ。"]);
+      } },
+      { label: "いいえ", onSelect: (i, close) => close() },
+    ], onCancel: null });
+  }
+  function shopMenu() {
+    const stock = ["herb", "potion", "ether"];
+    const price = { herb: 8, potion: 30, ether: 18 };
+    const items = stock.map((id) => { const it = CGC.combat.ITEMS[id]; return {
+      label: it.name, sub: price[id] + "G", hint: it.desc,
+      onSelect: () => { if (S.hero.gold >= price[id]) { S.hero.gold -= price[id]; CGC.entities.addItem(S.hero, id, 1); S0.save(); flash(it.name + "を かった！ (残り" + S.hero.gold + "G)"); } else flash("お金が たりない"); },
+    }; });
+    items.push({ label: "やめる", onSelect: (i, close) => close() });
+    CGC.menu.open({ title: "どうぐ屋　所持 " + S.hero.gold + "G", items, showSub: true, onCancel: null });
+  }
+  function labMenu() {
+    const has = S.party.length > 0;
+    CGC.menu.open({ title: has ? "相棒を 作り直す？" : "相棒を 生成する？", items: [
+      { label: has ? "生成しなおす" : "生成する", onSelect: (i, close) => { close(); doGenerate(); } },
+      { label: "やめる", onSelect: (i, close) => close() },
+    ], onCancel: null });
+  }
+  function doGenerate() {
+    const keys = CGC.state.listKeys().map((k) => ({ category: k.category, id: k.id, rarity: k.rarity }));
+    CGC.dialogue.open(["Info Keyを 解析中…", "AIが 設計図を 描いています…", "DNAを 編集し——生命を 起動！"], { name: "研究員ミナ", onDone: async () => {
+      let res;
+      try { res = await CGC.ai.generateCreature(keys, "", S.settings); }
+      catch (e) { res = { data: CGC.ai.mock.generate(CGC.ai.prompt.buildSpec(keys, ""), ""), source: "MOCK", fellBack: true }; }
+      const c = CR.create(res.data); c.hp = CR.maxHp(c);
+      S.party = [c]; S.flags.companion = true; S.stats.generated++; S0.save();
+      revealCompanion(c, res);
+    } });
+  }
+  function revealCompanion(c, res) {
+    const node = el("div", { class: "reveal-box" }, [
+      el("div", { class: "reveal-head" }, "◆ 新しい命が 誕生した！ ◆"),
+      CGC.menu.creatureNode(c),
+      el("div", { class: "reveal-foot" }, "「" + c.name + "」が 仲間に なった！" + (res && res.fellBack ? "（オフライン生成）" : "")),
     ]);
-  }
-  function creatureStats(c) {
-    return el("div", { class: "stats" }, [
-      statRow("HP", CR.maxHp(c), 140, "#5ad86b"),
-      statRow("ATK", CR.stat(c, "atk"), 110, "#ff7a5c"),
-      statRow("DEF", CR.stat(c, "def"), 110, "#5ad1ff"),
-      statRow("SPD", CR.stat(c, "spd"), 110, "#ffd23c"),
-    ]);
-  }
-  function toast(msg, kind) {
-    const t = el("div", { class: "toast " + (kind || "") }, msg);
-    document.body.appendChild(t);
-    requestAnimationFrame(() => t.classList.add("show"));
-    setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 300); }, 2200);
-  }
-  function btn(label, onClick, cls) {
-    return el("button", { class: "btn " + (cls || ""), onClick }, label);
+    CGC.menu.info(node, () => { flash(c.name + " が仲間になった！"); }, "reveal-info");
   }
 
-  function topbar() {
-    const s = S.get();
-    const bar = el("div", { class: "topbar" }, [
-      el("div", { class: "brand", onClick: () => go("hub") }, [el("span", { class: "logo" }, "CGC"), el("span", { class: "brand-sub" }, "Creature Growth Control")]),
-      el("div", { class: "res" }, [
-        el("div", { class: "res-item", title: "ランク" }, [el("b", {}, S.rankTitle(s.player.rankPoints)), el("small", {}, "★" + s.player.rankPoints)]),
-        el("div", { class: "res-item", title: "エネルギー" }, [el("b", {}, "⚡ " + s.resources.energy), el("small", {}, "/" + s.resources.energyMax)]),
-        el("div", { class: "res-item", title: "データ" }, [el("b", {}, "◈ " + s.resources.data)]),
-        el("div", { class: "res-item", title: "Info Key" }, [el("b", {}, "🔑 " + S.keyCount())]),
-      ]),
-    ]);
-    return bar;
+  // ---- フィールドメニュー ----
+  function openFieldMenu() {
+    CGC.menu.open({ title: "メニュー", items: [
+      { label: "つよさ", onSelect: () => CGC.menu.info(CGC.menu.heroStatsNode(S), null, "status-info") },
+      { label: "なかま", onSelect: () => { if (S.party.length) CGC.menu.info(CGC.menu.creatureNode(S.party[0]), null, "reveal-info"); else flash("仲間がいない（ラボで生成しよう）"); } },
+      { label: "どうぐ", onSelect: () => itemsMenu() },
+      { label: "セーブ", onSelect: (i, close) => { S0.save(); flash("セーブしました"); } },
+      { label: "とじる", onSelect: (i, close) => close() },
+    ], cols: 2, onCancel: null });
+  }
+  function itemsMenu() {
+    const ids = Object.keys(S.hero.items || {}).filter((k) => S.hero.items[k] > 0);
+    if (!ids.length) { flash("どうぐを もっていない"); return; }
+    const items = ids.map((id) => { const it = CGC.combat.ITEMS[id]; return {
+      label: (it ? it.name : id) + " ×" + S.hero.items[id], hint: it && it.desc,
+      onSelect: () => {
+        if (it && it.kind === "heal") { const b = S.hero.hp; S.hero.hp = Math.min(S.hero.maxhp, S.hero.hp + it.power); CGC.entities.useItem(S.hero, id); S0.save(); flash(S.hero.name + "のHPが " + (S.hero.hp - b) + " 回復"); }
+        else if (it && it.kind === "mp") { const b = S.hero.mp; S.hero.mp = Math.min(S.hero.maxmp, S.hero.mp + it.power); CGC.entities.useItem(S.hero, id); S0.save(); flash("MPが " + (S.hero.mp - b) + " 回復"); }
+        else flash("いま つかえない");
+      },
+    }; });
+    items.push({ label: "とじる", onSelect: (i, close) => close() });
+    CGC.menu.open({ title: "どうぐ", items, showSub: true, onCancel: null });
   }
 
-  function screen(title, children, opts) {
-    opts = opts || {};
-    const head = el("div", { class: "screen-head" }, [
-      opts.back !== false ? btn("← 戻る", () => go(opts.back || "hub"), "ghost") : null,
-      el("h1", {}, title),
-    ]);
-    return el("div", { class: "screen " + (opts.cls || "") }, [head, children]);
-  }
-
-  function render(node) {
-    U.clear(root);
-    root.appendChild(topbar());
-    root.appendChild(node);
-  }
-
-  // ============ ルーター ============
-  const screens = {};
-  let current = "title";
-  function go(name, params) {
-    current = name;
-    S.save();
-    (screens[name] || screens.hub)(params || {});
-    window.scrollTo(0, 0);
-  }
-
-  // ============ タイトル ============
-  screens.title = function () {
-    const has = S.get().creatures.length > 0;
-    const view = el("div", { class: "title-screen" }, [
+  // ---- タイトル / 新規 / 続き ----
+  function showTitle() {
+    scene = "title";
+    titleEl = el("div", { class: "title-screen" }, [
       el("div", { class: "title-logo" }, [
         el("h1", {}, "CREATURE GROWTH CONTROL"),
-        el("p", { class: "tagline" }, "Create Your Only One Creature"),
-        el("p", { class: "title-desc" }, "AIによって世界に一体だけのクリーチャーを誕生させるオンラインRPG（プロトタイプ）"),
+        el("p", { class: "title-sub" }, "崩壊した世界と、AIが生む相棒の物語"),
       ]),
-      el("div", { class: "title-actions" }, [
-        has ? btn("▶ つづきから", () => go("hub"), "primary big") : null,
-        btn(has ? "＋ 新規プロジェクト（初期化）" : "▶ はじめる", () => {
-          if (has && !confirm("既存のデータを消して最初から始めますか？")) return;
-          CGC.game.newProject();
-          go("intro");
-        }, has ? "big" : "primary big"),
-        btn("⚙ 設定", () => go("settings"), "ghost big"),
-      ]),
-      el("p", { class: "title-foot" }, "β版 / AI生成はデフォルトでオフライン動作。設定でGemini APIキーを入れると本番AI生成に切替。"),
+      el("div", { class: "title-hero" }),
     ]);
-    U.clear(root); root.appendChild(view);
+    ui.appendChild(titleEl);
+    const canCont = S0.hasSave() && S.hero;
+    const items = [{ label: "▶ はじめから", onSelect: (i, close) => { close(); startNew(); } }];
+    if (canCont) items.unshift({ label: "▶ つづきから", onSelect: (i, close) => { close(); continueGame(); } });
+    CGC.menu.open({ title: "", items, className: "title-menu", onCancel: null });
+  }
+  function clearTitle() { if (titleEl) { titleEl.remove(); titleEl = null; } }
+
+  function newProject(name) {
+    CGC.maps.reset();
+    const s = S0.reset(); S = s;
+    s.hero = CGC.entities.createHero(name || "レン");
+    [["element", "Fire", "Common"], ["element", "Nature", "Common"], ["form", "Beast", "Common"], ["temper", "Brave", "Common"], ["ability", "Regenerate", "Rare"]]
+      .forEach(([category, id, rarity]) => CGC.state.addKey({ category, id, rarity }, 1));
+    s.settings.provider = (CGC.config && CGC.config.defaultProvider) || "mock";
+    s.settings.model = (CGC.config && CGC.config.defaultModel) || s.settings.model;
+    S0.save();
+    return s;
+  }
+  function startNew() {
+    clearTitle();
+    newProject();
+    CGC.dialogue.open([
+      "20XX年。人類はAIで人工生命体『クリーチャー』を生み出した。",
+      "だが ある日 世界中のクリーチャーが暴走し、文明は崩壊した。",
+      "数年後、制御技術 Creature Growth Control（CGC）が確立される。",
+      "あなたは CGCの若き研究員。相棒を生み、崩壊した世界を調べる旅に出る——。",
+      "＜そうさ＞ 矢印/WASD:移動　Enter/Z:はなす・けってい　Esc/X:メニュー",
+    ], { name: "", onDone: () => { enterField({ map: S.map, x: S.x, y: S.y, dir: S.dir }); } });
+  }
+  function continueGame() { clearTitle(); S = S0.get(); enterField({ map: S.map, x: S.x, y: S.y, dir: S.dir }); }
+
+  // ---- 汎用トースト ----
+  let toastEl;
+  function flash(msg) {
+    if (toastEl) toastEl.remove();
+    toastEl = el("div", { class: "toast" }, msg);
+    ui.appendChild(toastEl);
+    requestAnimationFrame(() => toastEl.classList.add("show"));
+    setTimeout(() => { if (toastEl) { toastEl.classList.remove("show"); const t = toastEl; setTimeout(() => t.remove(), 300); } }, 1800);
+  }
+
+  return {
+    init, boot, pushOverlay, popOverlay,
+    warp, startEncounter, startBoss, setBattleScene, endBattle,
+    openChest, talkNpc, openFieldMenu, flash,
+    newProject, _state: () => S,
   };
-
-  // ============ イントロ（世界観） ============
-  screens.intro = function () {
-    const view = screen("Prologue — 20XX年", el("div", { class: "intro" }, [
-      el("p", {}, "AI・遺伝子工学・量子計算が飛躍し、人類は人工生命体『クリーチャー』の開発に成功した。"),
-      el("p", {}, "しかしある日、世界中のクリーチャーが突然暴走。文明は崩壊した。"),
-      el("p", {}, "数年後、科学者たちは制御技術 —— Creature Growth Control（CGC）を確立する。"),
-      el("p", { class: "intro-strong" }, "あなたはCGC機関の研究員兼戦闘員。世界を調査し、データを集め、"),
-      el("p", { class: "intro-strong" }, "世界に一体だけの、あなただけのクリーチャーを生み出す。"),
-      el("div", { class: "mission" }, [
-        el("h3", {}, "任務"),
-        el("ul", {}, [
-          el("li", {}, "① 世界を救う"), el("li", {}, "② 暴走事件の真相を解明する"),
-          el("li", {}, "③ 暴走を引き起こした組織を壊滅させる"), el("li", {}, "④ 世界最高のCGCトレーナーになる"),
-        ]),
-      ]),
-      btn("研究所へ向かう →", () => go("lab", { first: true }), "primary big"),
-    ]), { back: false });
-    render(view);
-  };
-
-  // ============ ハブ（拠点） ============
-  screens.hub = function () {
-    const s = S.get();
-    const active = S.active();
-    let hero;
-    if (active) {
-      hero = el("div", { class: "hub-hero" }, [
-        spriteFrame(active, 168, "big"),
-        el("div", { class: "hero-info" }, [
-          el("div", { class: "hero-name" }, [el("h2", {}, active.name), rarityTag(active.rarity)]),
-          el("div", { class: "hero-type" }, [badge(active.element), active.element2 ? badge(active.element2) : null, el("span", { class: "type-txt" }, active.type)]),
-          el("p", { class: "hero-lv" }, `Lv.${active.level}　${active.personality}　${active.stage > 1 ? "／進化stage" + active.stage : ""}`),
-          el("p", { class: "hero-dex" }, active.dexText || active.description),
-          creatureStats(active),
-        ]),
-      ]);
-    } else {
-      hero = el("div", { class: "hub-hero empty" }, [
-        el("p", {}, "まだ相棒がいません。研究所でクリーチャーを設計しましょう。"),
-        btn("研究所で生成する →", () => go("lab"), "primary"),
-      ]);
-    }
-
-    const nav = el("div", { class: "hub-nav" }, [
-      navCard("🧭", "探索", "世界を調べ、Info Keyとデータを集める", () => go("explore")),
-      navCard("🧬", "研究所", "AIで世界に一体のクリーチャーを生成", () => go("lab"), "accent"),
-      navCard("💪", "育成", "訓練・給餌・進化で相棒を強くする", () => go("raise")),
-      navCard("📗", "図鑑", "生み出したクリーチャーの記録", () => go("dex")),
-      navCard("🏆", "大会", "ランキングを駆け上がれ", () => go("tournament")),
-      navCard("⚙", "設定", "AI設定・プレイヤー名・データ", () => go("settings")),
-    ]);
-
-    render(el("div", { class: "screen hub" }, [
-      el("div", { class: "screen-head" }, [el("h1", {}, "CGC ラボ拠点")]),
-      hero, nav,
-      s.resources.energy < CGC.explore.ENERGY_COST ? el("div", { class: "hint" }, ["エネルギー切れ。", btn("休息する", () => { S.restEnergy(); S.save(); go("hub"); }, "small")]) : null,
-    ]));
-  };
-  function navCard(icon, title, desc, onClick, cls) {
-    return el("div", { class: "nav-card " + (cls || ""), onClick }, [
-      el("div", { class: "nav-icon" }, icon),
-      el("div", {}, [el("h3", {}, title), el("p", {}, desc)]),
-    ]);
-  }
-
-  // ============ 探索 ============
-  screens.explore = function (params) {
-    const resultBox = el("div", { class: "explore-result" }, params && params.result ? renderExploreResult(params.result) : el("p", { class: "muted" }, "調査する地域を選べ。1回の調査でエネルギーを消費する。"));
-    const regions = el("div", { class: "region-list" }, D.REGIONS.map((r) =>
-      el("div", { class: "region-card tier-" + r.tier, onClick: () => doExplore(r) }, [
-        el("div", { class: "region-top" }, [el("h3", {}, r.name), el("span", { class: "tier" }, "危険度 " + r.tier)]),
-        el("p", {}, r.desc),
-        el("div", { class: "region-elems" }, r.elements.map((e) => badge(e))),
-      ])
-    ));
-    render(screen("探索", el("div", {}, [resultBox, regions])));
-  };
-  function doExplore(region) {
-    const s = S.get();
-    if (s.resources.energy < CGC.explore.ENERGY_COST) { toast("エネルギーが足りない。休息しよう。", "warn"); return; }
-    const result = CGC.explore.run(region);
-    if (result.type === "encounter") { go("battle", { enemy: result.enemy, region, returnTo: "explore" }); return; }
-    go("explore", { result });
-  }
-  function renderExploreResult(result) {
-    if (result.type === "keys") {
-      return el("div", { class: "result-card good" }, [
-        el("h3", {}, "🔑 " + result.msg),
-        el("div", { class: "key-drops" }, result.drops.map(keychip)),
-      ]);
-    }
-    if (result.type === "resource") return el("div", { class: "result-card good" }, el("h3", {}, "📦 " + result.msg));
-    if (result.type === "lore") return el("div", { class: "result-card lore" }, [el("h3", {}, "📖 記録発見"), el("p", {}, result.msg), el("small", {}, "データ +" + result.data)]);
-    if (result.type === "tired") return el("div", { class: "result-card warn" }, el("h3", {}, result.msg));
-    return el("div", { class: "result-card" }, el("h3", {}, result.msg));
-  }
-  function keychip(k) {
-    const r = D.RARITY[k.rarity] || D.RARITY.Common;
-    return el("span", { class: "keychip rarity-" + k.rarity, style: `--rc:${r.color}`, title: D.CATEGORIES[k.category].jp + "／" + r.jp }, [
-      el("small", {}, D.CATEGORIES[k.category].jp), " " + D.labelOf(k.category, k.id),
-    ]);
-  }
-
-  // ============ バトル ============
-  screens.battle = function (params) {
-    const active = S.active();
-    if (!active) { toast("先にクリーチャーを生成しよう", "warn"); go("lab"); return; }
-    const enemy = params.enemy;
-    const bt = CGC.battle.create(active, enemy);
-    const returnTo = params.returnTo || "hub";
-    const region = params.region;
-
-    const pHp = hpBlock(bt.player, "player");
-    const eHp = hpBlock(bt.enemy, "enemy");
-    const log = el("div", { class: "battle-log" });
-    const actions = el("div", { class: "battle-actions" });
-
-    function refreshHp() {
-      pHp.bar.style.width = pct(bt.player) + "%"; pHp.txt.textContent = `${bt.player.hp}/${bt.player.maxHp}`;
-      eHp.bar.style.width = pct(bt.enemy) + "%"; eHp.txt.textContent = `${bt.enemy.hp}/${bt.enemy.maxHp}`;
-      pHp.bar.className = "hp-fill " + hpClass(bt.player);
-      eHp.bar.className = "hp-fill " + hpClass(bt.enemy);
-    }
-    function logLine(msg, cls) { const l = el("div", { class: "log-line " + (cls || "") }, msg); log.appendChild(l); log.scrollTop = log.scrollHeight; }
-
-    function buildActions() {
-      U.clear(actions);
-      active.skills.forEach((sk, i) => {
-        actions.appendChild(el("button", { class: "skill-btn", onClick: () => useSkill(i) }, [
-          el("b", {}, sk.name),
-          el("span", { class: "skill-meta" }, [badge(sk.element), sk.kind === "buff" ? el("i", {}, "補助") : el("i", {}, "威力" + sk.power)]),
-        ]));
-      });
-    }
-    async function useSkill(i) {
-      U.clear(actions); actions.appendChild(el("p", { class: "muted" }, "…"));
-      const events = CGC.battle.playerTurn(bt, i);
-      for (const ev of events) {
-        await U.sleep(420);
-        if (ev.side) { flash(ev.side === bt.player ? pHp.frame : eHp.frame, ev.fx); }
-        refreshHp();
-        logLine(ev.msg, ev.end ? "end" : "");
-      }
-      if (bt.over) return finish();
-      buildActions();
-    }
-    function finish() {
-      U.clear(actions);
-      if (bt.winner === "player") {
-        S.get().stats.battlesWon += 1;
-        const power = CR.power(enemy);
-        const data = Math.round(power * 0.14 + enemy.level * 3);
-        const xp = Math.round(power * 0.3 + enemy.level * 5);
-        S.addData(data);
-        const evs = CR.addXp(active, xp);
-        const drops = region ? CGC.explore.dropKeys(region, U.randint(U.rng(Date.now() | 0), 1, 2)) : [];
-        S.addRankPoints(6); S.save();
-        const lvUp = evs.filter((e) => e.type === "levelup").length;
-        const panel = el("div", { class: "result-card good battle-end" }, [
-          el("h2", {}, "🎉 勝利！"),
-          el("p", {}, `データ +${data}　EXP +${xp}` + (lvUp ? `　Lv+${lvUp}！` : "")),
-          drops.length ? el("div", {}, [el("small", {}, "Info Key入手："), el("div", { class: "key-drops" }, drops.map(keychip))]) : null,
-          evs.some((e) => e.type === "canEvolve") ? el("p", { class: "evolve-note" }, "！ 進化可能になった（育成へ）") : null,
-          el("div", { class: "row" }, [btn("もう一度探索", () => go(returnTo), "primary"), btn("拠点へ", () => go("hub"), "ghost")]),
-        ]);
-        actions.appendChild(panel);
-      } else {
-        active.hp = CR.maxHp(active);
-        actions.appendChild(el("div", { class: "result-card warn battle-end" }, [
-          el("h2", {}, "敗北…"),
-          el("p", {}, "相棒を回収し撤退した。（プロトタイプではロストしません）"),
-          el("div", { class: "row" }, [btn("拠点へ戻る", () => go("hub"), "primary"), btn("再挑戦", () => go(returnTo), "ghost")]),
-        ]));
-      }
-      S.save();
-    }
-
-    buildActions();
-    render(screen("バトル — " + (region ? region.name : "遭遇"), el("div", { class: "battle" }, [
-      el("div", { class: "battlefield" }, [
-        el("div", { class: "combatant enemy" }, [eHp.frameWrap, spriteFrame(enemy, 128, "enemy"), el("div", { class: "cb-name" }, [enemy.name + " Lv." + enemy.level, rarityTag(enemy.rarity)])]),
-        el("div", { class: "vs" }, "VS"),
-        el("div", { class: "combatant player" }, [spriteFrame(active, 128, "player"), pHp.frameWrap, el("div", { class: "cb-name" }, active.name + " Lv." + active.level)]),
-      ]),
-      log, actions,
-    ]), { back: returnTo }));
-    refreshHp();
-    logLine(`野生の ${enemy.name} が現れた！`);
-  };
-  // battle helpers
-  function pct(u) { return Math.max(0, Math.round((u.hp / u.maxHp) * 100)); }
-  function hpClass(u) { const p = u.hp / u.maxHp; return p > 0.5 ? "" : p > 0.2 ? "warn" : "crit"; }
-  function hpBlock(unit, who) {
-    const bar = el("i", { class: "hp-fill" });
-    const txt = el("span", { class: "hp-txt" }, `${unit.hp}/${unit.maxHp}`);
-    const frame = el("div", { class: "hp-frame " + who });
-    const frameWrap = el("div", { class: "hp-wrap" }, [el("div", { class: "hp-bar" }, bar), txt]);
-    return { bar, txt, frame, frameWrap };
-  }
-  function flash(node, fx) {
-    if (!node) return;
-    const cls = fx === "heal" ? "fx-heal" : fx === "hit" ? "fx-hit" : "fx-buff";
-    node.classList.add(cls);
-    setTimeout(() => node.classList.remove(cls), 380);
-  }
-
-  // ============ 研究所（AI生成） ============
-  screens.lab = function (params) {
-    const s = S.get();
-    labSelection = [];
-    const keys = S.listKeys();
-
-    const selBox = el("div", { class: "sel-slots" });
-    const specBox = el("div", { class: "spec-preview" });
-    const hintInput = el("input", { class: "hint-input", type: "text", maxlength: 40, placeholder: "設計の要望（例：炎をまとう孤高の竜）任意" });
-    const genBtn = btn("🧬 生成する", doGenerate, "primary big gen-btn");
-
-    function refreshSel() {
-      U.clear(selBox);
-      if (!labSelection.length) selBox.appendChild(el("p", { class: "muted" }, "下のInfo Keyを選んで設計材料にする（0個でもランダム生成可）"));
-      labSelection.forEach((k, idx) => {
-        const chip = keychip(k); chip.classList.add("removable");
-        chip.addEventListener("click", () => { labSelection.splice(idx, 1); refreshSel(); refreshSpec(); refreshInv(); });
-        selBox.appendChild(chip);
-      });
-      const cost = GEN_COST_DATA;
-      genBtn.disabled = s.resources.data < cost;
-      genBtn.textContent = `🧬 生成する（データ ${cost}）`;
-    }
-    function refreshSpec() {
-      const spec = CGC.ai.prompt.buildSpec(labSelection, hintInput.value);
-      U.clear(specBox);
-      const line = (label, arr, cat) => arr.length ? el("div", { class: "spec-line" }, [el("b", {}, label + "："), ...arr.map((id) => el("span", { class: "spec-tag" }, D.labelOf(cat, id)))]) : null;
-      specBox.appendChild(el("div", { class: "spec-title" }, ["設計プレビュー ", rarityTag(spec.rarity)]));
-      const lines = [
-        line("属性", spec.elements, "element"), line("形態", spec.forms, "form"),
-        line("気質", spec.tempers, "temper"), line("能力", spec.abilities, "ability"),
-        line("起源", spec.origins, "origin"),
-      ].filter(Boolean);
-      if (!lines.length) specBox.appendChild(el("p", { class: "muted" }, "材料なし → AIが自由に設計します"));
-      lines.forEach((l) => specBox.appendChild(l));
-    }
-    const invBox = el("div", { class: "key-inventory" });
-    function refreshInv() {
-      U.clear(invBox);
-      const list = S.listKeys();
-      if (!list.length) { invBox.appendChild(el("p", { class: "muted" }, "Info Keyがありません。まず探索で集めましょう。")); return; }
-      const byCat = {};
-      list.forEach((k) => { (byCat[k.category] = byCat[k.category] || []).push(k); });
-      D.CATEGORY_IDS.forEach((cat) => {
-        if (!byCat[cat]) return;
-        invBox.appendChild(el("div", { class: "inv-cat" }, [
-          el("h4", {}, D.CATEGORIES[cat].jp),
-          el("div", { class: "inv-keys" }, byCat[cat].map((k) => {
-            const used = labSelection.filter((x) => S.keyId(x) === k.key).length;
-            const avail = k.count - used;
-            const c = keychip(k);
-            c.appendChild(el("small", { class: "kc-count" }, "×" + avail));
-            if (avail <= 0) c.classList.add("disabled");
-            else c.addEventListener("click", () => { labSelection.push({ category: k.category, id: k.id, rarity: k.rarity }); refreshSel(); refreshSpec(); refreshInv(); });
-            return c;
-          })),
-        ]));
-      });
-    }
-
-    async function doGenerate() {
-      const cost = GEN_COST_DATA;
-      if (s.resources.data < cost) { toast("データが足りない（探索で集めよう）", "warn"); return; }
-      const selected = labSelection.slice();
-      genBtn.disabled = true;
-      await runReveal(selected, hintInput.value, cost);
-    }
-
-    hintInput.addEventListener("input", refreshSpec);
-    const view = screen("研究所 — Creature Lab", el("div", { class: "lab" }, [
-      params && params.first ? el("div", { class: "lab-first" }, "▶ 最初のクリーチャーを設計せよ。Info Keyと要望を組み合わせ、AIに命を宿らせる。") : null,
-      el("div", { class: "lab-cols" }, [
-        el("div", { class: "lab-left" }, [
-          el("h3", {}, "① 設計材料（選択中）"),
-          selBox, specBox,
-          el("h3", {}, "② 要望（任意）"), hintInput,
-          el("div", { class: "gen-row" }, [genBtn, el("small", { class: "muted" }, "生成で材料キーとデータを消費します")]),
-          el("p", { class: "src-note" }, "AIエンジン：" + (s.settings.provider === "gemini" && s.settings.apiKey ? "Gemini API" : "オフライン生成(Mock)")),
-        ]),
-        el("div", { class: "lab-right" }, [el("h3", {}, "Info Key インベントリ"), invBox]),
-      ]),
-    ]), { back: current === "intro" ? "hub" : "hub" });
-    render(view);
-    refreshSel(); refreshSpec(); refreshInv();
-  };
-
-  // 生成 → 演出 → お披露目（本ゲーム最大の演出）
-  async function runReveal(selectedKeys, hint, cost) {
-    const s = S.get();
-    // 演出画面
-    const canvas = el("canvas", { width: 200, height: 200, class: "reveal-canvas hidden" });
-    const nameEl = el("h1", { class: "reveal-name" }, "");
-    const bodyEl = el("div", { class: "reveal-body hidden" });
-    const statusEl = el("p", { class: "reveal-status" }, "遺伝子配列を編集中…");
-    const stage = el("div", { class: "reveal-stage" }, [
-      el("div", { class: "reveal-fx" }),
-      canvas, statusEl, nameEl, bodyEl,
-    ]);
-    render(el("div", { class: "screen reveal" }, [el("div", { class: "reveal-wrap" }, stage)]));
-
-    const steps = ["Info Keyを解析中…", "AIが設計図を描いています…", "DNAを編集中…", "生命を起動中…"];
-    let si = 0; const iv = setInterval(() => { statusEl.textContent = steps[si % steps.length]; si++; }, 700);
-
-    const t0 = Date.now();
-    let result;
-    try {
-      result = await CGC.ai.generateCreature(selectedKeys, hint, s.settings);
-    } catch (e) {
-      result = { data: CGC.ai.mock.generate(CGC.ai.prompt.buildSpec(selectedKeys, hint), hint), source: "MOCK", fellBack: true };
-    }
-    const elapsed = Date.now() - t0;
-    if (elapsed < 1600) await U.sleep(1600 - elapsed); // ドラマのための最低演出時間
-    clearInterval(iv);
-
-    // 消費を確定
-    S.addData(-cost);
-    S.spendKeys(selectedKeys);
-    s.stats.generated += 1; s.flags.firstGen = true;
-
-    const creature = CR.create(result.data);
-    S.addCreature(creature);
-    S.save();
-
-    // お披露目
-    statusEl.textContent = "";
-    stage.classList.add("born");
-    canvas.classList.remove("hidden");
-    CGC.sprite.render(canvas, creature, { scale: 8 });
-    toast("世界に一体だけのクリーチャーが誕生した！", "born");
-
-    // 名前をタイプ演出
-    await typeText(nameEl, creature.name, 55);
-    bodyEl.classList.remove("hidden");
-    U.clear(bodyEl);
-    bodyEl.appendChild(el("div", { class: "reveal-tags" }, [badge(creature.element), creature.element2 ? badge(creature.element2) : null, rarityTag(creature.rarity), el("span", { class: "type-txt" }, creature.type)]));
-    bodyEl.appendChild(el("p", { class: "reveal-cry" }, "「" + creature.cry + "」"));
-    bodyEl.appendChild(el("p", { class: "reveal-desc" }, creature.description));
-    bodyEl.appendChild(el("p", { class: "reveal-dex" }, "図鑑：" + creature.dexText));
-    bodyEl.appendChild(creatureStats(creature));
-    bodyEl.appendChild(el("div", { class: "reveal-skills" }, creature.skills.map((sk) => el("span", { class: "skill-pill" }, [badge(sk.element), sk.name]))));
-    if (result.fellBack) bodyEl.appendChild(el("p", { class: "muted small" }, "※ Gemini生成に失敗したためオフライン生成にフォールバックしました：" + (result.error || "")));
-    bodyEl.appendChild(el("p", { class: "muted small" }, "生成エンジン：" + result.source));
-    bodyEl.appendChild(el("div", { class: "row center" }, [
-      btn("相棒にする", () => { S.setActive(creature.id); S.save(); toast(creature.name + " を相棒にした！"); go("hub"); }, "primary big"),
-      btn("図鑑を見る", () => go("dex"), "ghost big"),
-      btn("もう一体生成", () => go("lab"), "ghost"),
-    ]));
-  }
-  function typeText(node, text, speed) {
-    return new Promise((res) => {
-      node.textContent = ""; let i = 0;
-      const iv = setInterval(() => { node.textContent += text[i++]; if (i >= text.length) { clearInterval(iv); res(); } }, speed);
-    });
-  }
-
-  // ============ 育成 ============
-  screens.raise = function () {
-    const c = S.active();
-    if (!c) { toast("クリーチャーがいません", "warn"); go("lab"); return; }
-    const s = S.get();
-    const xpNext = CR.xpToNext(c.level);
-    const xpPct = Math.round((c.xp / xpNext) * 100);
-
-    function rebuild() { go("raise"); }
-    function train() {
-      if (s.resources.energy < TRAIN_ENERGY) { toast("エネルギー不足。休息を。", "warn"); return; }
-      S.addEnergy(-TRAIN_ENERGY);
-      const gain = 10 + c.level * 2 + Math.floor(Math.random() * 6);
-      const evs = CR.addXp(c, gain); S.save();
-      toast("訓練！ EXP +" + gain, "good");
-      handleLevelEvents(evs); rebuild();
-    }
-    function feed() {
-      if (s.resources.data < FEED_DATA) { toast("データ不足", "warn"); return; }
-      S.addData(-FEED_DATA);
-      const gain = 22 + c.level; const evs = CR.addXp(c, gain); S.save();
-      toast("バイオデータ供給！ EXP +" + gain, "good");
-      handleLevelEvents(evs); rebuild();
-    }
-    function doEvolve() {
-      const before = c.name;
-      const r = CR.evolve(c);
-      if (!r) { toast("進化条件を満たしていない", "warn"); return; }
-      S.save();
-      evolveAnimation(before, c);
-    }
-
-    render(screen("育成 — " + c.name, el("div", { class: "raise" }, [
-      el("div", { class: "raise-main" }, [
-        spriteFrame(c, 160, "big"),
-        el("div", { class: "raise-info" }, [
-          el("div", { class: "hero-name" }, [el("h2", {}, c.name), rarityTag(c.rarity)]),
-          el("div", { class: "hero-type" }, [badge(c.element), c.element2 ? badge(c.element2) : null, el("span", { class: "type-txt" }, c.type + "／stage" + c.stage)]),
-          el("p", {}, `Lv.${c.level}　${c.personality}`),
-          el("div", { class: "xp-bar" }, [el("i", { style: `width:${xpPct}%` }), el("span", {}, `EXP ${c.xp}/${xpNext}`)]),
-          creatureStats(c),
-        ]),
-      ]),
-      el("div", { class: "raise-actions" }, [
-        actionTile("🏋️ 訓練", `エネルギー ${TRAIN_ENERGY}`, train, s.resources.energy >= TRAIN_ENERGY),
-        actionTile("🧪 データ供給", `データ ${FEED_DATA}`, feed, s.resources.data >= FEED_DATA),
-        actionTile("✨ 進化", CR.canEvolve(c) ? "条件達成！" : `Lv.${c.evolveLevel}で可能`, doEvolve, CR.canEvolve(c), "evolve"),
-        actionTile("💤 休息", "エネルギー全回復", () => { S.restEnergy(); S.save(); go("raise"); }, true),
-      ]),
-      el("p", { class: "muted" }, "進化条件：" + c.evolveNote),
-    ])));
-  };
-  function actionTile(title, sub, onClick, enabled, cls) {
-    return el("button", { class: "action-tile " + (cls || "") + (enabled ? "" : " disabled"), onClick: enabled ? onClick : () => {} }, [
-      el("b", {}, title), el("small", {}, sub),
-    ]);
-  }
-  function handleLevelEvents(evs) {
-    evs.forEach((e) => { if (e.type === "levelup") toast("レベルアップ！ Lv." + e.level, "good"); if (e.type === "canEvolve") toast("進化可能になった！", "born"); });
-  }
-  async function evolveAnimation(beforeName, c) {
-    const canvas = el("canvas", { width: 200, height: 200, class: "reveal-canvas" });
-    const nameEl = el("h1", { class: "reveal-name" }, beforeName);
-    const stage = el("div", { class: "reveal-stage born" }, [el("div", { class: "reveal-fx evolve" }), canvas, el("p", { class: "reveal-status" }, "覚醒進化…！"), nameEl]);
-    render(el("div", { class: "screen reveal" }, [el("div", { class: "reveal-wrap" }, stage)]));
-    CGC.sprite.render(canvas, c, { scale: 8 });
-    await U.sleep(1400);
-    await typeText(nameEl, c.name, 60);
-    toast(c.name + " へ進化した！", "born");
-    stage.appendChild(el("div", { class: "row center" }, [btn("育成に戻る", () => go("raise"), "primary big"), btn("拠点へ", () => go("hub"), "ghost")]));
-  }
-
-  // ============ 図鑑 ============
-  screens.dex = function () {
-    const s = S.get();
-    const list = s.creatures;
-    const grid = el("div", { class: "dex-grid" }, list.length ? list.map((c) =>
-      el("div", { class: "dex-card " + (c.id === s.activeId ? "active" : ""), onClick: () => go("creature", { id: c.id }) }, [
-        spriteFrame(c, 84),
-        el("div", { class: "dex-meta" }, [
-          el("b", {}, c.name), el("div", { class: "hero-type small" }, [badge(c.element), rarityTag(c.rarity)]),
-          el("small", {}, "Lv." + c.level + "　" + c.type),
-        ]),
-        c.id === s.activeId ? el("span", { class: "active-flag" }, "相棒") : null,
-      ])
-    ) : el("p", { class: "muted" }, "まだ1体も生み出していません。研究所へ！"));
-
-    render(screen("図鑑 — My Creatures", el("div", { class: "dex" }, [
-      el("p", { class: "dex-tag" }, "図鑑を“埋める”のではなく、“作る”。あなたが生み出した " + list.length + " 体の記録。"),
-      grid,
-      el("div", { class: "row" }, [btn("＋ 新しく生成する", () => go("lab"), "primary")]),
-    ])));
-  };
-
-  screens.creature = function (params) {
-    const c = S.getCreature(params.id);
-    if (!c) { go("dex"); return; }
-    const s = S.get();
-    render(screen(c.name, el("div", { class: "creature-detail" }, [
-      el("div", { class: "cd-main" }, [
-        spriteFrame(c, 176, "big"),
-        el("div", { class: "cd-info" }, [
-          el("div", { class: "hero-name" }, [el("h2", {}, c.name), rarityTag(c.rarity)]),
-          el("div", { class: "hero-type" }, [badge(c.element), c.element2 ? badge(c.element2) : null, el("span", { class: "type-txt" }, c.type)]),
-          el("p", {}, `Lv.${c.level}　${c.personality}　stage${c.stage}`),
-          creatureStats(c),
-        ]),
-      ]),
-      el("p", { class: "cd-desc" }, c.description),
-      el("blockquote", { class: "cd-dex" }, "「" + c.dexText + "」　鳴き声：" + c.cry),
-      el("h3", {}, "スキル"),
-      el("div", { class: "reveal-skills" }, c.skills.map((sk) => el("span", { class: "skill-pill" }, [badge(sk.element), sk.name, sk.kind === "buff" ? el("i", {}, "補助") : el("i", {}, "威力" + sk.power)]))),
-      el("p", { class: "muted small" }, "起源：" + c.origin + "　誕生：" + new Date(c.bornAt).toLocaleString()),
-      el("div", { class: "row" }, [
-        c.id === s.activeId ? el("span", { class: "muted" }, "現在の相棒") : btn("相棒にする", () => { S.setActive(c.id); S.save(); toast(c.name + " を相棒にした"); go("dex"); }, "primary"),
-        btn("育成へ", () => { S.setActive(c.id); S.save(); go("raise"); }, "ghost"),
-      ]),
-    ]), { back: "dex" }));
-  };
-
-  // ============ 大会 ============
-  screens.tournament = function (params) {
-    const active = S.active();
-    if (!active) { toast("クリーチャーがいません", "warn"); go("lab"); return; }
-    const opps = (params && params.opps) || CGC.tournament.opponents();
-    const board = CGC.tournament.board();
-
-    const resultBox = el("div", {}, params && params.fightResult ? renderFightResult(params.fightResult) : null);
-    const oppList = el("div", { class: "opp-list" }, opps.map((o) =>
-      el("div", { class: "opp-card" }, [
-        spriteFrame(o.creature, 80),
-        el("div", {}, [el("b", {}, o.creature.name + " Lv." + o.creature.level), el("div", { class: "hero-type small" }, [badge(o.creature.element), rarityTag(o.creature.rarity)]), el("small", {}, "トレーナー：" + o.trainer + "　報酬★" + o.reward)]),
-        btn("挑戦", () => { const r = CGC.tournament.fight(o); go("tournament", { fightResult: Object.assign(r, { opp: o }), opps }); }, "primary"),
-      ])
-    ));
-    const rank = el("ol", { class: "leaderboard" }, board.slice(0, 8).map((e) =>
-      el("li", { class: e.isPlayer ? "me" : "" }, [el("span", {}, e.name), el("b", {}, "★" + e.points)])
-    ));
-
-    render(screen("大会 — ランキング", el("div", { class: "tournament" }, [
-      resultBox,
-      el("div", { class: "tour-cols" }, [
-        el("div", {}, [el("h3", {}, "挑戦者（あなたのLv帯）"), oppList, btn("相手を入れ替える", () => go("tournament"), "ghost small")]),
-        el("div", {}, [el("h3", {}, "世界ランキング"), rank]),
-      ]),
-    ])));
-  };
-  function renderFightResult(r) {
-    if (r.error) return el("div", { class: "result-card warn" }, "先にクリーチャーが必要です");
-    return el("div", { class: "result-card " + (r.win ? "good" : "warn") }, [
-      el("h3", {}, r.win ? "🏆 " + r.opp.trainer + " に勝利！" : "敗北… " + r.opp.trainer + " に及ばず"),
-      el("p", {}, `ランクポイント +${r.points}` + (r.win ? `　EXP +${r.xp}　データ +${r.data}` : "") + (r.levelups ? `　Lv+${r.levelups}` : "")),
-      r.canEvolve ? el("p", { class: "evolve-note" }, "！ 進化可能になった（育成へ）") : null,
-    ]);
-  }
-
-  // ============ 設定 ============
-  screens.settings = function () {
-    const s = S.get();
-    const nameI = el("input", { class: "hint-input", type: "text", value: s.player.name, maxlength: 16 });
-    const provSel = el("select", { class: "sel" }, [
-      el("option", { value: "mock" }, "オフライン生成（Mock・無料・キー不要）"),
-      el("option", { value: "gemini" }, "Gemini API（無料枠・要APIキー）"),
-    ]);
-    provSel.value = s.settings.provider;
-    const keyI = el("input", { class: "hint-input", type: "password", value: s.settings.apiKey, placeholder: "Gemini APIキー（ブラウザ内のみに保存）" });
-    const modelI = el("input", { class: "hint-input", type: "text", value: s.settings.model, placeholder: "モデル名（例: gemini-1.5-flash）" });
-
-    function saveSettings() {
-      s.player.name = nameI.value.trim() || "研究員";
-      s.settings.provider = provSel.value;
-      s.settings.apiKey = keyI.value.trim();
-      s.settings.model = modelI.value.trim() || "gemini-1.5-flash";
-      S.save(); toast("設定を保存しました", "good"); go("hub");
-    }
-
-    render(screen("設定", el("div", { class: "settings" }, [
-      el("section", {}, [el("h3", {}, "プレイヤー"), label("研究員名", nameI)]),
-      el("section", {}, [
-        el("h3", {}, "AIエンジン（差し替え可能）"),
-        el("p", { class: "muted" }, "デフォルトはオフライン生成。Gemini無料枠を使う場合はキーを設定。将来 OpenAI / Claude 等にも拡張可能な設計。"),
-        label("プロバイダ", provSel), label("APIキー", keyI), label("モデル", modelI),
-        el("p", { class: "muted small" }, "※ APIキーはこの端末のブラウザ内(localStorage)にのみ保存され、サーバーには送信しません。CSP制限のある環境ではブラウザから直接APIを呼べない場合があります。"),
-      ]),
-      el("section", {}, [
-        el("h3", {}, "データ"),
-        el("div", { class: "row" }, [
-          btn("設定を保存", saveSettings, "primary"),
-          btn("セーブを初期化", () => { if (confirm("全データを削除して最初から始めますか？")) { S.reset(); go("title"); } }, "danger"),
-        ]),
-      ]),
-      el("section", {}, [el("h3", {}, "統計"), el("p", { class: "muted" }, `生成${s.stats.generated}体・戦闘勝利${s.stats.battlesWon}・探索${s.stats.explores}回`)]),
-    ])));
-  };
-  function label(text, input) { return el("label", { class: "field" }, [el("span", {}, text), input]); }
-
-  return { init, go, screens, toast };
 })();
 
 
 /* ===== js/main.js ===== */
-// CGC.game / bootstrap — 起動とゲーム進行の入口
-window.CGC = window.CGC || {};
-CGC.game = (function () {
+// CGC bootstrap — canvas / タッチ操作の配線と起動
+(function () {
   "use strict";
-  const S = CGC.state;
-
-  // 新規プロジェクト：初期化してスターター配布
-  function newProject() {
-    const s = S.reset();
-    const cfg = CGC.config || {};
-    s.settings.provider = cfg.defaultProvider || "mock";
-    s.settings.model = cfg.defaultModel || "gemini-1.5-flash";
-    (cfg.starterKeys || []).forEach((k) => S.addKey(k, 1));
-    s.resources.data = Math.max(s.resources.data, 60);
-    s.resources.energy = s.resources.energyMax;
-    s.flags.seededStart = true;
-    S.save();
-    return s;
-  }
-
   function boot() {
-    const root = document.getElementById("app");
-    CGC.ui.init(root);
-    const s = S.get();
-    // セーブがあり、かつクリーチャーがいれば拠点へ。無ければタイトル。
-    if (s.creatures.length > 0) CGC.ui.go("hub");
-    else CGC.ui.go("title");
+    const canvas = document.getElementById("game");
+    const ui = document.getElementById("ui");
+    CGC.game.init(canvas, ui);
+    wireControls();
+    CGC.game.boot();
   }
 
-  return { newProject, boot };
-})();
+  function wireControls() {
+    // 方向パッド（押しっぱなしで移動）
+    document.querySelectorAll("#dpad .pad[data-dir]").forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const down = (e) => { e.preventDefault(); btn.classList.add("held"); CGC.input.setDir(dir, true); };
+      const up = (e) => { if (e) e.preventDefault(); btn.classList.remove("held"); CGC.input.setDir(dir, false); };
+      btn.addEventListener("pointerdown", down);
+      btn.addEventListener("pointerup", up);
+      btn.addEventListener("pointerleave", up);
+      btn.addEventListener("pointercancel", up);
+    });
+    // A/B/メニュー（エッジ）
+    document.querySelectorAll("#btns .abtn[data-act]").forEach((btn) => {
+      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); btn.classList.add("held"); CGC.input.action(btn.dataset.act); });
+      const rel = () => btn.classList.remove("held");
+      btn.addEventListener("pointerup", rel);
+      btn.addEventListener("pointerleave", rel);
+      btn.addEventListener("pointercancel", rel);
+    });
+    // クリックでもメッセージ送り（任意）
+    document.getElementById("ui").addEventListener("pointerdown", (e) => {
+      const w = e.target.closest(".dq-dialogue");
+      if (w) CGC.input.action("confirm");
+    });
+  }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", CGC.game.boot);
-else CGC.game.boot();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
 
 </script>
