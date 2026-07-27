@@ -3,7 +3,7 @@ window.CGC = window.CGC || {};
 CGC.field = (function () {
   "use strict";
   const Tiles = CGC.tiles, Maps = CGC.maps, Spr = CGC.sprites;
-  const TS = 32, SCALE = 2, MOVE_MS = 150;
+  const TS = 32, SCALE = 1, MOVE_MS = 150;
   const DELTA = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
   let canvas, ctx, VIEW_W, VIEW_H;
