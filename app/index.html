@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Creature Growth Control — 冒険RPG（プロトタイプ）</title>
+  <meta name="description" content="CGCの世界を旅する、ドラクエ風の見下ろし型ドット絵RPG。AIが生む相棒と冒険しよう。" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="game" width="480" height="352"></canvas>
+      <div id="ui"></div>
+    </div>
+    <div id="controls">
+      <div id="dpad">
+        <button class="pad up" data-dir="up" aria-label="上">▲</button>
+        <button class="pad left" data-dir="left" aria-label="左">◀</button>
+        <button class="pad center" disabled></button>
+        <button class="pad right" data-dir="right" aria-label="右">▶</button>
+        <button class="pad down" data-dir="down" aria-label="下">▼</button>
+      </div>
+      <div id="btns">
+        <button class="abtn a" data-act="confirm">はなす<br>けってい</button>
+        <button class="abtn b" data-act="cancel">とじる</button>
+        <button class="abtn m" data-act="menu">メニュー</button>
+      </div>
+    </div>
+    <p class="hint-line">操作：矢印キー / WASD で移動、Enter・Z で「はなす・けってい」、Esc・X で「メニュー」。スマホは画面下のボタンで操作。</p>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/tiles.js"></script>
+  <script src="js/sprite.js"></script>
+  <script src="js/creature.js"></script>
+  <script src="js/ai/prompt.js"></script>
+  <script src="js/ai/mock.js"></script>
+  <script src="js/ai/gemini.js"></script>
+  <script src="js/ai/index.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/maps.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/dialogue.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/field.js"></script>
+  <script src="js/dqbattle.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

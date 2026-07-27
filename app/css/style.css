@@ -1,0 +1,143 @@
+/* Creature Growth Control — 冒険RPG（ドラクエ風）UI */
+:root{
+  --win-bg:#0a1130; --win-bg2:#0d1740; --win-border:#f4f7ff; --ink:#ffffff;
+  --accent:#ffd23c; --sub:#9fb3d6; --line:#24325a;
+  --hp:#4bd86b; --mp:#5ad1ff; --dmg:#ff6a5c;
+  --font:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:#05070d; color:var(--ink); font-family:var(--font);
+  overflow-x:hidden; -webkit-user-select:none; user-select:none;
+  background-image:radial-gradient(900px 500px at 50% -10%, #16204a 0%, transparent 60%);
+}
+#app{max-width:760px;margin:0 auto;padding:10px;}
+
+/* ステージ（マップ描画キャンバス＋UIオーバーレイ） */
+#stage{position:relative;width:100%;aspect-ratio:480/352;background:#000;border:3px solid #1c294f;border-radius:8px;overflow:hidden;box-shadow:0 10px 40px -12px #000;}
+#game{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block;}
+#ui{position:absolute;inset:0;overflow:hidden;pointer-events:none;font-size:clamp(12px,2.4vw,15px);line-height:1.5;}
+
+/* 共通ウィンドウ */
+.dq-window{
+  background:linear-gradient(180deg,var(--win-bg2),var(--win-bg));
+  border:3px solid var(--win-border); border-radius:8px; color:var(--ink);
+  padding:9px 13px; box-shadow:0 0 0 2px #060a1e,0 8px 20px rgba(0,0,0,.55);
+  font-weight:600;
+}
+.dq-title{font-weight:800;color:#cdd9f5;margin-bottom:5px;letter-spacing:.5px;}
+.dq-list{display:grid;gap:1px 22px;}
+.dq-item{display:flex;align-items:center;gap:6px;padding:1px 4px;white-space:nowrap;cursor:default;}
+.dq-arrow{visibility:hidden;color:var(--accent);}
+.dq-item.sel{color:var(--accent);}
+.dq-item.sel .dq-arrow{visibility:visible;}
+.dq-item.disabled{opacity:.4;}
+.dq-item-sub{margin-left:auto;opacity:.85;font-size:.85em;padding-left:10px;}
+.dq-sub{margin-top:6px;font-size:.85em;color:var(--sub);border-top:1px solid var(--line);padding-top:5px;min-height:1.2em;}
+
+/* 中央寄せ系メニュー/情報 */
+.dq-menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90%;z-index:6;}
+.dq-info{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:94%;max-height:92%;overflow:auto;z-index:6;}
+
+/* 会話ウィンドウ */
+.dq-dialogue{position:absolute;left:8px;right:8px;bottom:8px;min-height:3em;pointer-events:auto;z-index:5;}
+.dq-name{position:absolute;top:-13px;left:12px;background:#2a3a7a;border:2px solid var(--win-border);border-radius:6px;padding:0 8px;font-size:.82em;font-weight:800;}
+.dq-text{white-space:pre-wrap;min-height:2.6em;}
+.dq-cursor{position:absolute;right:12px;bottom:6px;color:var(--accent);animation:blink 1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0}}
+
+/* フェード遷移 */
+.fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .24s;z-index:20;}
+.fade.show{opacity:1;}
+
+/* トースト（拠点名・通知） */
+.toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-16px);opacity:0;
+  background:var(--win-bg);border:2px solid var(--win-border);border-radius:8px;padding:5px 14px;
+  font-weight:700;font-size:.9em;transition:.25s;z-index:15;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.5);}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* 属性バッジ */
+.elem-badge{display:inline-block;font-size:.72em;font-weight:800;padding:1px 7px;border-radius:10px;color:#06121a;background:var(--c);}
+
+/* ===== 戦闘 ===== */
+.battle-scene{position:absolute;inset:0;display:flex;flex-direction:column;z-index:8;
+  background:radial-gradient(circle at 50% 32%, #14203f 0%, #070a14 78%);}
+.battle-enemies{flex:1;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;padding:10px;}
+.enemy-unit{display:flex;flex-direction:column;align-items:center;gap:3px;transition:opacity .3s,transform .3s;}
+.enemy-unit.dead{opacity:0;transform:scale(.7) translateY(6px);}
+.enemy-unit.boss{filter:drop-shadow(0 0 12px #b04fff);}
+.enemy-sprite canvas{image-rendering:pixelated;}
+.enemy-name{font-size:.78em;font-weight:700;text-shadow:0 1px 2px #000;}
+.ehp{width:84px;}
+.ehp-bar{height:6px;background:#20242e;border:1px solid #000;border-radius:4px;overflow:hidden;}
+.ehp .hp-i{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#e0433a);transition:width .3s;}
+.ehp .hp-t{font-size:.62em;color:var(--sub);}
+.battle-status{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:2px 8px;}
+.pstat{background:var(--win-bg);border:2px solid var(--win-border);border-radius:7px;padding:4px 9px;min-width:150px;}
+.pstat.dead{opacity:.45;}
+.pstat-name{font-size:.82em;font-weight:800;margin-bottom:2px;}
+.pbar{display:grid;grid-template-columns:26px 1fr auto;gap:5px;align-items:center;font-size:.7em;margin-top:1px;}
+.pbar .bl{color:var(--sub);}
+.pbar .bar{height:8px;background:#0a0c12;border:1px solid #000;border-radius:4px;overflow:hidden;}
+.pbar .bar-i{display:block;height:100%;transition:width .3s;}
+.battle-bottom{padding:6px 8px 8px;}
+.battle-msg{min-height:2.6em;}
+.battle-prompt{margin-top:6px;}
+.battle-cmd .dq-list{justify-items:start;}
+
+/* ステータス/なかま/生成 ビュー */
+.status-view .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin:4px 0;}
+.stat-line{display:flex;justify-content:space-between;gap:14px;font-size:.9em;}
+.stat-line b{color:var(--accent);font-variant-numeric:tabular-nums;}
+.spell-line{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+.spell-chip,.skill-chip{background:#1b2a55;border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:.8em;}
+.party-card{display:flex;gap:12px;text-align:left;align-items:flex-start;}
+.party-sprite{background:#0d1430;border:1px solid var(--line);border-radius:8px;padding:4px;}
+.party-sprite canvas{image-rendering:pixelated;display:block;}
+.party-name{font-weight:800;font-size:1.05em;}
+.party-type{display:flex;gap:6px;align-items:center;margin:3px 0;flex-wrap:wrap;}
+.party-type small,.party-stats{color:var(--sub);font-size:.82em;}
+.party-stats{margin:3px 0;font-variant-numeric:tabular-nums;}
+.party-skills{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0;}
+.party-dex{color:var(--sub);font-style:italic;font-size:.82em;max-width:22em;}
+.reveal-box{text-align:center;}
+.reveal-head{color:var(--accent);font-weight:800;margin-bottom:8px;letter-spacing:1px;}
+.reveal-foot{margin-top:8px;font-weight:700;}
+.reveal-info{border-color:var(--accent);box-shadow:0 0 24px -4px var(--accent),0 0 0 2px #060a1e;}
+
+/* タイトル */
+.title-screen{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;
+  padding-top:12%;background:linear-gradient(180deg,#0a1024 0%,#141d3e 100%);}
+.title-logo{text-align:center;}
+.title-logo h1{margin:0;font-family:ui-monospace,monospace;font-weight:800;letter-spacing:2px;
+  font-size:clamp(18px,5vw,38px);background:linear-gradient(90deg,#35e0e6,#4aa8ff,#ff5cc8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-wrap:balance;}
+.title-sub{color:var(--accent);margin-top:6px;font-size:clamp(11px,2.6vw,15px);}
+.title-menu{top:auto!important;bottom:16%;transform:translate(-50%,0)!important;}
+
+/* ===== 画面下 操作パッド ===== */
+#controls{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  max-width:760px;margin:12px auto 0;padding:0 6px;touch-action:none;}
+#dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:5px;}
+.pad{font:700 16px/1 var(--font);color:#dfe6f5;background:linear-gradient(180deg,#2a3660,#1a2444);
+  border:2px solid #3a4a80;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.pad.up{grid-column:2;grid-row:1;}.pad.left{grid-column:1;grid-row:2;}
+.pad.center{grid-column:2;grid-row:2;background:#141a30;border-color:#222c50;}
+.pad.right{grid-column:3;grid-row:2;}.pad.down{grid-column:2;grid-row:3;}
+.pad.held{background:#3a58a8;border-color:#6f96ff;}
+#btns{display:flex;gap:8px;align-items:center;}
+.abtn{min-width:66px;min-height:50px;padding:6px 10px;border-radius:12px;cursor:pointer;line-height:1.15;
+  font:700 12px/1.2 var(--font);color:#fff;border:2px solid;}
+.abtn.a{background:linear-gradient(180deg,#2e8ce0,#1b63c4);border-color:#5ab0ff;}
+.abtn.b{background:linear-gradient(180deg,#5a6478,#3a4256);border-color:#7f8aa0;}
+.abtn.m{background:linear-gradient(180deg,#b04fb0,#7d2f9c);border-color:#e08aff;}
+.abtn.held{filter:brightness(1.3);}
+.hint-line{max-width:760px;margin:10px auto 0;color:var(--sub);font-size:12px;text-align:center;line-height:1.5;}
+
+@media (max-width:520px){
+  #app{padding:6px;}
+  #dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);}
+  .abtn{min-width:58px;}
+  .hint-line{display:none;}
+}
